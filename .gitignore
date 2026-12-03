@@ -1,0 +1,28 @@
+# 原始性能数据、大体积日志与临时产物（严禁入库）
+*.trace
+*.perf
+*.prof
+*.nsys-rep
+*.ncu-rep
+*.sqlite
+*.parquet
+*.log
+raw_data/
+artifacts/
+outputs/
+
+# Python / 编译缓存 / 环境
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+build/
+dist/
+*.o
+*.so
+
+# 编辑器与系统临时文件
+.DS_Store
+*.swp
+.idea/
+.vscode/

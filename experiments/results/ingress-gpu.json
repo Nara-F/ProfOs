@@ -1,0 +1,138 @@
+{
+  "tasks_per_tenant": 8,
+  "counts": {
+    "direct": {
+      "correct": 64,
+      "wrong": 0,
+      "unknown": 0
+    },
+    "opaque": {
+      "correct": 0,
+      "wrong": 0,
+      "unknown": 64
+    },
+    "cooperative": {
+      "correct": 64,
+      "wrong": 0,
+      "unknown": 0
+    }
+  },
+  "mirrors": [
+    {
+      "seed": 4701,
+      "work_sha256": "41b21e43b6a586343a704e50a620335f85f8171b7113959fee8aecea5f3d465f",
+      "opaque_frame_sha256": "83459d283dea21a0fca42bf9cf71b8d022e7393b24adf1eeaecb2c280a65d1f7",
+      "expected_units": [
+        {
+          "A": 56,
+          "B": 8
+        },
+        {
+          "A": 8,
+          "B": 56
+        }
+      ]
+    },
+    {
+      "seed": 4702,
+      "work_sha256": "9d34684f8b5b21b90ec614c97a5f56e51660bd110dd775b6711b328dc5278f82",
+      "opaque_frame_sha256": "6b9beed60c8f2649b8789e406e50df1380531959fda0e57b1a410c722fd8e0e1",
+      "expected_units": [
+        {
+          "A": 56,
+          "B": 8
+        },
+        {
+          "A": 8,
+          "B": 56
+        }
+      ]
+    }
+  ],
+  "forged_annotation_controls_passed": 4,
+  "gpu": {
+    "renderer": "AMD Radeon 890M Graphics (radeonsi, gfx1150, LLVM 20.1.2, DRM 3.64, 7.0.0-43-generic)",
+    "mode": "barrier_query",
+    "shader_rounds_per_unit": 2048,
+    "routes": {
+      "direct": {
+        "batches": 4,
+        "positive_batches": 4,
+        "requests": 64,
+        "unknown": 0,
+        "zero_values": {
+          "submit_ns": 0,
+          "query_ns": 0
+        },
+        "positive_batch_ns": {
+          "submit_ns": {
+            "A": 13603,
+            "B": 10508,
+            "unknown": 0
+          },
+          "query_ns": {
+            "A": 8307488,
+            "B": 7956914,
+            "unknown": 0
+          }
+        },
+        "agreed": 4,
+        "disagreed": 0,
+        "abstained": 0,
+        "full_identity_heavy_query_share_pct_median": 87.383
+      },
+      "opaque": {
+        "batches": 4,
+        "positive_batches": 4,
+        "requests": 64,
+        "unknown": 64,
+        "zero_values": {
+          "submit_ns": 0,
+          "query_ns": 0
+        },
+        "positive_batch_ns": {
+          "submit_ns": {
+            "A": 0,
+            "B": 0,
+            "unknown": 22414
+          },
+          "query_ns": {
+            "A": 0,
+            "B": 0,
+            "unknown": 15276833
+          }
+        },
+        "agreed": 0,
+        "disagreed": 0,
+        "abstained": 4,
+        "full_identity_heavy_query_share_pct_median": null
+      },
+      "cooperative": {
+        "batches": 4,
+        "positive_batches": 4,
+        "requests": 64,
+        "unknown": 0,
+        "zero_values": {
+          "submit_ns": 0,
+          "query_ns": 0
+        },
+        "positive_batch_ns": {
+          "submit_ns": {
+            "A": 9417,
+            "B": 10209,
+            "unknown": 0
+          },
+          "query_ns": {
+            "A": 7620503,
+            "B": 7577583,
+            "unknown": 0
+          }
+        },
+        "agreed": 4,
+        "disagreed": 0,
+        "abstained": 0,
+        "full_identity_heavy_query_share_pct_median": 87.439
+      }
+    }
+  }
+}

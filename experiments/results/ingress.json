@@ -1,0 +1,53 @@
+{
+  "tasks_per_tenant": 8,
+  "counts": {
+    "direct": {
+      "correct": 64,
+      "wrong": 0,
+      "unknown": 0
+    },
+    "opaque": {
+      "correct": 0,
+      "wrong": 0,
+      "unknown": 64
+    },
+    "cooperative": {
+      "correct": 64,
+      "wrong": 0,
+      "unknown": 0
+    }
+  },
+  "mirrors": [
+    {
+      "seed": 4701,
+      "work_sha256": "41b21e43b6a586343a704e50a620335f85f8171b7113959fee8aecea5f3d465f",
+      "opaque_frame_sha256": "83459d283dea21a0fca42bf9cf71b8d022e7393b24adf1eeaecb2c280a65d1f7",
+      "expected_units": [
+        {
+          "A": 56,
+          "B": 8
+        },
+        {
+          "A": 8,
+          "B": 56
+        }
+      ]
+    },
+    {
+      "seed": 4702,
+      "work_sha256": "9d34684f8b5b21b90ec614c97a5f56e51660bd110dd775b6711b328dc5278f82",
+      "opaque_frame_sha256": "6b9beed60c8f2649b8789e406e50df1380531959fda0e57b1a410c722fd8e0e1",
+      "expected_units": [
+        {
+          "A": 56,
+          "B": 8
+        },
+        {
+          "A": 8,
+          "B": 56
+        }
+      ]
+    }
+  ],
+  "forged_annotation_controls_passed": 4
+}

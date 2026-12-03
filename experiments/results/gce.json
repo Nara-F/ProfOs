@@ -1,0 +1,319 @@
+{
+  "name": "profos-sched-7269d35a60444b",
+  "zone": "us-central1-a",
+  "image": "debian-12-bookworm-v20261117",
+  "machine": "e2-micro",
+  "disk": "10 GiB pd-standard",
+  "probe_sha256": "07f7070ccb8a8124b81d5c19c5a96de2cba70a6be37c949a12e0b47c672c4dae",
+  "max_run_minutes": 10,
+  "usd_per_hour": {
+    "vm": 0.008376428,
+    "disk": 0.00054795
+  },
+  "ten_minute_list_estimate_usd": 0.001487,
+  "created": "2026-12-02T19:54:02.521-08:00",
+  "instance_id": "3582872308466669877",
+  "boot_disk_auto_delete": true,
+  "termination_action": "DELETE",
+  "measurement": {
+    "kernel": "6.1.0-56-cloud-amd64",
+    "clock": "CLOCK_MONOTONIC",
+    "trace_clock": "mono",
+    "worker_count": 1,
+    "tasks_per_owner": 8,
+    "requests": 192,
+    "switches_in_complete_pairs": 450,
+    "migrations": 5,
+    "trace_timestamp_quantum_ns": 1000,
+    "lost": {
+      "overrun": 0,
+      "commit overrun": 0,
+      "dropped events": 0
+    },
+    "median_abs_task_delta_ns": 3299.5,
+    "max_abs_task_delta_ns": 83051,
+    "batches": [
+      {
+        "seed": 731,
+        "heavy": "A",
+        "loss": "none",
+        "attributed_ns": {
+          "thread": {
+            "A": 232887298,
+            "B": 39693849,
+            "unknown": 0
+          },
+          "scheduler": {
+            "A": 232910134,
+            "B": 39698815,
+            "unknown": 0
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 232910134,
+          "B": 39698815
+        },
+        "heavy_reference_pct": 85.437,
+        "max_abs_task_delta_ns": 16689
+      },
+      {
+        "seed": 731,
+        "heavy": "A",
+        "loss": "half",
+        "attributed_ns": {
+          "thread": {
+            "A": 115860891,
+            "B": 19845763,
+            "unknown": 135977421
+          },
+          "scheduler": {
+            "A": 115881569,
+            "B": 19840228,
+            "unknown": 135975484
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 232318633,
+          "B": 39378648
+        },
+        "heavy_reference_pct": 85.506,
+        "max_abs_task_delta_ns": 15698
+      },
+      {
+        "seed": 731,
+        "heavy": "B",
+        "loss": "none",
+        "attributed_ns": {
+          "thread": {
+            "A": 39761062,
+            "B": 232599614,
+            "unknown": 0
+          },
+          "scheduler": {
+            "A": 39734498,
+            "B": 232635040,
+            "unknown": 0
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 39734498,
+          "B": 232635040
+        },
+        "heavy_reference_pct": 85.412,
+        "max_abs_task_delta_ns": 10138
+      },
+      {
+        "seed": 731,
+        "heavy": "B",
+        "loss": "half",
+        "attributed_ns": {
+          "thread": {
+            "A": 19579167,
+            "B": 115753169,
+            "unknown": 135754815
+          },
+          "scheduler": {
+            "A": 19573819,
+            "B": 115764175,
+            "unknown": 135672995
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 39130316,
+          "B": 231880673
+        },
+        "heavy_reference_pct": 85.561,
+        "max_abs_task_delta_ns": 83051
+      },
+      {
+        "seed": 732,
+        "heavy": "A",
+        "loss": "none",
+        "attributed_ns": {
+          "thread": {
+            "A": 232135595,
+            "B": 39537497,
+            "unknown": 0
+          },
+          "scheduler": {
+            "A": 232185146,
+            "B": 39541715,
+            "unknown": 0
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 232185146,
+          "B": 39541715
+        },
+        "heavy_reference_pct": 85.448,
+        "max_abs_task_delta_ns": 30982
+      },
+      {
+        "seed": 732,
+        "heavy": "A",
+        "loss": "half",
+        "attributed_ns": {
+          "thread": {
+            "A": 116181719,
+            "B": 19890819,
+            "unknown": 136409363
+          },
+          "scheduler": {
+            "A": 116207520,
+            "B": 19895722,
+            "unknown": 136426765
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 232967132,
+          "B": 39562875
+        },
+        "heavy_reference_pct": 85.483,
+        "max_abs_task_delta_ns": 16414
+      },
+      {
+        "seed": 732,
+        "heavy": "B",
+        "loss": "none",
+        "attributed_ns": {
+          "thread": {
+            "A": 39538480,
+            "B": 232870213,
+            "unknown": 0
+          },
+          "scheduler": {
+            "A": 39521044,
+            "B": 232900811,
+            "unknown": 0
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 39521044,
+          "B": 232900811
+        },
+        "heavy_reference_pct": 85.493,
+        "max_abs_task_delta_ns": 7367
+      },
+      {
+        "seed": 732,
+        "heavy": "B",
+        "loss": "half",
+        "attributed_ns": {
+          "thread": {
+            "A": 19758687,
+            "B": 115904440,
+            "unknown": 136046753
+          },
+          "scheduler": {
+            "A": 19763333,
+            "B": 115908554,
+            "unknown": 136047351
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 39572514,
+          "B": 232146724
+        },
+        "heavy_reference_pct": 85.436,
+        "max_abs_task_delta_ns": 10802
+      },
+      {
+        "seed": 733,
+        "heavy": "A",
+        "loss": "none",
+        "attributed_ns": {
+          "thread": {
+            "A": 232175237,
+            "B": 39190318,
+            "unknown": 0
+          },
+          "scheduler": {
+            "A": 232221864,
+            "B": 39182610,
+            "unknown": 0
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 232221864,
+          "B": 39182610
+        },
+        "heavy_reference_pct": 85.563,
+        "max_abs_task_delta_ns": 17083
+      },
+      {
+        "seed": 733,
+        "heavy": "A",
+        "loss": "half",
+        "attributed_ns": {
+          "thread": {
+            "A": 117538648,
+            "B": 19695383,
+            "unknown": 135503055
+          },
+          "scheduler": {
+            "A": 117569855,
+            "B": 19701431,
+            "unknown": 135517688
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 233267114,
+          "B": 39521860
+        },
+        "heavy_reference_pct": 85.512,
+        "max_abs_task_delta_ns": 18799
+      },
+      {
+        "seed": 733,
+        "heavy": "B",
+        "loss": "none",
+        "attributed_ns": {
+          "thread": {
+            "A": 39681825,
+            "B": 232675110,
+            "unknown": 0
+          },
+          "scheduler": {
+            "A": 39685905,
+            "B": 232726038,
+            "unknown": 0
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 39685905,
+          "B": 232726038
+        },
+        "heavy_reference_pct": 85.432,
+        "max_abs_task_delta_ns": 25549
+      },
+      {
+        "seed": 733,
+        "heavy": "B",
+        "loss": "half",
+        "attributed_ns": {
+          "thread": {
+            "A": 19671085,
+            "B": 117003768,
+            "unknown": 136411396
+          },
+          "scheduler": {
+            "A": 19667617,
+            "B": 117054420,
+            "unknown": 136433114
+          }
+        },
+        "oracle_sched_ns": {
+          "A": 39344732,
+          "B": 233810419
+        },
+        "heavy_reference_pct": 85.596,
+        "max_abs_task_delta_ns": 30668
+      }
+    ]
+  },
+  "remaining_vms": 0,
+  "remaining_disks": 0,
+  "cleanup_checked_utc": "2026-12-03T03:56:43.109365+00:00",
+  "outer_elapsed_s": 165.12,
+  "outer_elapsed_list_estimate_usd": 0.000409
+}

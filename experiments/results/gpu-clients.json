@@ -1,0 +1,72 @@
+{
+  "renderer": "AMD Radeon 890M Graphics (radeonsi, gfx1150, LLVM 20.1.2, DRM 3.64, 7.0.0-43-generic)",
+  "kernel": "7.0.0-43-generic",
+  "reps": 24,
+  "seed": 617,
+  "dispatches_per_client": 8,
+  "counts": {
+    "A-heavy": [
+      16384,
+      2048
+    ],
+    "B-heavy": [
+      2048,
+      16384
+    ],
+    "balanced": [
+      9216,
+      9216
+    ]
+  },
+  "clients": {
+    "A": "0000:c1:00.0/564",
+    "B": "0000:c1:00.0/563"
+  },
+  "profiles": {
+    "A-heavy": {
+      "batches": 24,
+      "both_fences_observed_pending": 24,
+      "heavy_owner_rank_correct": 24,
+      "concurrent_A_over_B_gfx_median": 7.266,
+      "concurrent_A_over_B_gfx_range": [
+        6.737,
+        7.974
+      ],
+      "solo_A_over_B_gfx_median": 7.078,
+      "concurrent_vs_solo_gfx_pct_median": {
+        "A": -1.143,
+        "B": -2.972
+      }
+    },
+    "B-heavy": {
+      "batches": 24,
+      "both_fences_observed_pending": 24,
+      "heavy_owner_rank_correct": 24,
+      "concurrent_A_over_B_gfx_median": 0.133,
+      "concurrent_A_over_B_gfx_range": [
+        0.123,
+        0.189
+      ],
+      "solo_A_over_B_gfx_median": 0.138,
+      "concurrent_vs_solo_gfx_pct_median": {
+        "A": -3.809,
+        "B": -1.181
+      }
+    },
+    "balanced": {
+      "batches": 24,
+      "both_fences_observed_pending": 24,
+      "heavy_owner_rank_correct": null,
+      "concurrent_A_over_B_gfx_median": 0.991,
+      "concurrent_A_over_B_gfx_range": [
+        0.897,
+        1.089
+      ],
+      "solo_A_over_B_gfx_median": 1.0,
+      "concurrent_vs_solo_gfx_pct_median": {
+        "A": -0.841,
+        "B": -0.409
+      }
+    }
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "renderer": "AMD Radeon 890M Graphics (radeonsi, gfx1150, LLVM 20.1.2, DRM 3.64, 7.0.0-43-generic)",
+  "kernel": "7.0.0-43-generic",
+  "reps": 3,
+  "strace": "strace -- version 6.8",
+  "shader_lanes_per_dispatch": 8192,
+  "sum_rounds": 147456,
+  "cases": {
+    "batch_16": {
+      "dispatches": 16,
+      "finish_windows": 1,
+      "successful_cs_ioctls_per_rep": [
+        1,
+        1,
+        1
+      ]
+    },
+    "batch_8": {
+      "dispatches": 8,
+      "finish_windows": 1,
+      "successful_cs_ioctls_per_rep": [
+        1,
+        1,
+        1
+      ]
+    },
+    "batch_1": {
+      "dispatches": 1,
+      "finish_windows": 1,
+      "successful_cs_ioctls_per_rep": [
+        1,
+        1,
+        1
+      ]
+    },
+    "finish_each": {
+      "dispatches": 16,
+      "finish_windows": 16,
+      "successful_cs_ioctls_per_rep": [
+        16,
+        16,
+        16
+      ]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "renderer": "AMD Radeon 890M Graphics (radeonsi, gfx1150, LLVM 20.1.2, DRM 3.64, 7.0.0-43-generic)",
+  "kernel": "7.0.0-43-generic",
+  "dispatches": 16,
+  "light_rounds": 2048,
+  "heavy_rounds": 16384,
+  "query": false,
+  "inter_dispatch_barrier": false,
+  "container_bytes": 31599320,
+  "sha256": "b0dca56ac03ffc326089d87f24f21813a95724caa2d4779dbbca2080243c4875",
+  "chunk_type_ids": [
+    7,
+    0,
+    3,
+    9,
+    10,
+    11,
+    1,
+    2
+  ],
+  "sqtt_payload_bytes": [
+    31593760
+  ],
+  "queue_event_timings_chunk": false
+}

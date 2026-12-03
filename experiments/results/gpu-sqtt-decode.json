@@ -1,0 +1,19 @@
+{
+  "decoder_sha256": "3f58eeb657b3bf7fd12e0e9ef512c73d95780fe5c2ce89101ca1ace97410c053",
+  "capture_sha256": "b0dca56ac03ffc326089d87f24f21813a95724caa2d4779dbbca2080243c4875",
+  "engines": [
+    {
+      "occupancy_records": 4128,
+      "paired_wave_intervals": 2064,
+      "unmatched_edges": 0,
+      "wgp_count": 6,
+      "wgp_simd_count": 24,
+      "starts_per_distinct_pc": [
+        2048,
+        8,
+        8
+      ],
+      "wave_records": 71
+    }
+  ]
+}

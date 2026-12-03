@@ -24,6 +24,8 @@ static const char *shader =
     " for(uint i=0u;i<rounds;i++){ x^=x<<13; x^=x>>17; x^=x<<5; }"
     " value[slot*gl_NumWorkGroups.x*gl_WorkGroupSize.x+id]=x; }";
 
+const char *gpu_init_current(void);
+
 const char *gpu_init(void) {
     EGLDisplay display = eglGetPlatformDisplay(EGL_PLATFORM_SURFACELESS_MESA,
                                                 EGL_DEFAULT_DISPLAY, NULL);
@@ -44,6 +46,10 @@ const char *gpu_init(void) {
         fprintf(stderr, "surfaceless OpenGL 4.3 context unavailable (0x%x)\n", eglGetError());
         return NULL;
     }
+    return gpu_init_current();
+}
+
+const char *gpu_init_current(void) {
     GLuint cs = glCreateShader(GL_COMPUTE_SHADER);
     glShaderSource(cs, 1, &shader, NULL);
     glCompileShader(cs);

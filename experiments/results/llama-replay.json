@@ -1,0 +1,227 @@
+{
+  "source_sha256": "81897cff1656d598001df24141aaa63f8cc786b4dffd2a1d7574f99541dd42b0",
+  "rule": "Keep certified >60% compute-engine decision; replay both alone if only sharing prevents it; skip contradictory identity.",
+  "intact_actions": {
+    "replay": 9,
+    "keep": 18
+  },
+  "cross_skipped": 27,
+  "runs": [
+    {
+      "seed": 8301,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 102462960,
+        "B": 102387085
+      },
+      "elapsed_ns": 265599174
+    },
+    {
+      "seed": 8301,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    },
+    {
+      "seed": 8301,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8302,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8302,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    },
+    {
+      "seed": 8302,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 95586297,
+        "B": 97344598
+      },
+      "elapsed_ns": 250742256
+    },
+    {
+      "seed": 8303,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    },
+    {
+      "seed": 8303,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 98308601,
+        "B": 98254349
+      },
+      "elapsed_ns": 256861805
+    },
+    {
+      "seed": 8303,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8304,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8304,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    },
+    {
+      "seed": 8304,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 97371124,
+        "B": 96880476
+      },
+      "elapsed_ns": 245374077
+    },
+    {
+      "seed": 8305,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 97361825,
+        "B": 95446954
+      },
+      "elapsed_ns": 250410296
+    },
+    {
+      "seed": 8305,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    },
+    {
+      "seed": 8305,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8306,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8306,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 95976845,
+        "B": 97057139
+      },
+      "elapsed_ns": 242990092
+    },
+    {
+      "seed": 8306,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    },
+    {
+      "seed": 8307,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    },
+    {
+      "seed": 8307,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8307,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 96776919,
+        "B": 95223080
+      },
+      "elapsed_ns": 244677808
+    },
+    {
+      "seed": 8308,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    },
+    {
+      "seed": 8308,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 96117333,
+        "B": 95651632
+      },
+      "elapsed_ns": 248735072
+    },
+    {
+      "seed": 8308,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8309,
+      "profile": "A-long",
+      "source_decision": "A",
+      "action": "keep"
+    },
+    {
+      "seed": 8309,
+      "profile": "balanced",
+      "source_decision": "abstain",
+      "action": "replay",
+      "solo_decision": "neither",
+      "solo_compute_ns": {
+        "A": 101138190,
+        "B": 102943498
+      },
+      "elapsed_ns": 273430273
+    },
+    {
+      "seed": 8309,
+      "profile": "B-long",
+      "source_decision": "B",
+      "action": "keep"
+    }
+  ]
+}

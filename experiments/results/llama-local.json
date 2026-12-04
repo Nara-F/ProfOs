@@ -1,0 +1,296 @@
+{
+  "seeds": [
+    8301,
+    8302,
+    8303,
+    8304,
+    8305,
+    8306,
+    8307,
+    8308,
+    8309
+  ],
+  "modes": [
+    "device",
+    "membership",
+    "off"
+  ],
+  "episodes": 162,
+  "model_sha256": "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d",
+  "threshold": "strictly more than 60% of successfully decoded token positions",
+  "decision": {
+    "device/mixed/cross": {
+      "episodes": 27,
+      "unknown_requests": 54,
+      "abstain": 27
+    },
+    "device/mixed/drop": {
+      "episodes": 27,
+      "correct_requests": 27,
+      "unknown_requests": 27,
+      "abstain": 17,
+      "correct": 10
+    },
+    "device/mixed/intact": {
+      "episodes": 27,
+      "correct_requests": 54,
+      "correct": 27
+    },
+    "device/solo/cross": {
+      "episodes": 27,
+      "unknown_requests": 54,
+      "abstain": 27
+    },
+    "device/solo/drop": {
+      "episodes": 27,
+      "unknown_requests": 27,
+      "correct_requests": 27,
+      "abstain": 27
+    },
+    "device/solo/intact": {
+      "episodes": 27,
+      "correct_requests": 54,
+      "correct": 27
+    },
+    "membership/mixed/cross": {
+      "episodes": 27,
+      "unknown_requests": 54,
+      "abstain": 27
+    },
+    "membership/mixed/drop": {
+      "episodes": 27,
+      "unknown_requests": 27,
+      "correct_requests": 27,
+      "abstain": 20,
+      "correct": 7
+    },
+    "membership/mixed/intact": {
+      "episodes": 27,
+      "correct_requests": 54,
+      "correct": 27
+    },
+    "membership/solo/cross": {
+      "episodes": 27,
+      "unknown_requests": 54,
+      "abstain": 27
+    },
+    "membership/solo/drop": {
+      "episodes": 27,
+      "unknown_requests": 27,
+      "correct_requests": 27,
+      "abstain": 27
+    },
+    "membership/solo/intact": {
+      "episodes": 27,
+      "correct_requests": 54,
+      "correct": 27
+    }
+  },
+  "token_baselines": {
+    "authenticated_http_correct": 162,
+    "equal_request_split_correct": 54
+  },
+  "compute_engine_decisions": {
+    "mixed/cross": {
+      "abstain": 27
+    },
+    "mixed/drop": {
+      "abstain": 17,
+      "A": 6,
+      "B": 4
+    },
+    "mixed/intact": {
+      "abstain": 9,
+      "B": 9,
+      "A": 9
+    },
+    "solo/cross": {
+      "abstain": 27
+    },
+    "solo/drop": {
+      "abstain": 27
+    },
+    "solo/intact": {
+      "B": 9,
+      "A": 9,
+      "neither": 9
+    }
+  },
+  "batches": {
+    "device/mixed": {
+      "A": 365,
+      "B": 365,
+      "shared": 391,
+      "unknown": 0,
+      "unavailable_device_windows": 0,
+      "failed_attempts": 0,
+      "incomplete_successes": 0,
+      "episodes_with_shared": 27
+    },
+    "device/solo": {
+      "A": 756,
+      "B": 756,
+      "shared": 0,
+      "unknown": 0,
+      "unavailable_device_windows": 0,
+      "failed_attempts": 0,
+      "incomplete_successes": 0,
+      "episodes_with_shared": 0
+    },
+    "membership/mixed": {
+      "A": 362,
+      "B": 362,
+      "shared": 394,
+      "unknown": 0,
+      "unavailable_device_windows": 0,
+      "failed_attempts": 0,
+      "incomplete_successes": 0,
+      "episodes_with_shared": 27
+    },
+    "membership/solo": {
+      "A": 756,
+      "B": 756,
+      "shared": 0,
+      "unknown": 0,
+      "unavailable_device_windows": 0,
+      "failed_attempts": 0,
+      "incomplete_successes": 0,
+      "episodes_with_shared": 0
+    }
+  },
+  "host_ns": {
+    "device/mixed": {
+      "A": 1447109269,
+      "B": 1472147014,
+      "shared": 1924846243,
+      "unknown": 0
+    },
+    "device/solo": {
+      "A": 3112728516,
+      "B": 3136131469,
+      "shared": 0,
+      "unknown": 0
+    },
+    "membership/mixed": {
+      "A": 1386109513,
+      "B": 1439863376,
+      "shared": 1868294897,
+      "unknown": 0
+    },
+    "membership/solo": {
+      "A": 3176762624,
+      "B": 3131206272,
+      "shared": 0,
+      "unknown": 0
+    }
+  },
+  "per_engine_ns": {
+    "mixed/drm-engine-compute": {
+      "B": 1247632099,
+      "shared": 1645534567,
+      "A": 1220183973
+    },
+    "mixed/drm-engine-gfx": {
+      "B": 80632912,
+      "shared": 91332265,
+      "A": 80581980
+    },
+    "solo/drm-engine-compute": {
+      "B": 2666003757,
+      "A": 2642843581
+    },
+    "solo/drm-engine-gfx": {
+      "B": 166541064,
+      "A": 166136067
+    }
+  },
+  "vulkan": {
+    "mixed/A": {
+      "queue_calls": 5475,
+      "command_buffers": 5475,
+      "dispatches": 231656
+    },
+    "mixed/B": {
+      "queue_calls": 5475,
+      "command_buffers": 5475,
+      "dispatches": 231299
+    },
+    "mixed/shared": {
+      "queue_calls": 5940,
+      "command_buffers": 5940,
+      "dispatches": 248633
+    },
+    "mixed/unknown": {
+      "queue_calls": 0,
+      "command_buffers": 0,
+      "dispatches": 0
+    },
+    "solo/A": {
+      "queue_calls": 11340,
+      "command_buffers": 11340,
+      "dispatches": 476847
+    },
+    "solo/B": {
+      "queue_calls": 11340,
+      "command_buffers": 11340,
+      "dispatches": 476847
+    },
+    "solo/shared": {
+      "queue_calls": 0,
+      "command_buffers": 0,
+      "dispatches": 0
+    },
+    "solo/unknown": {
+      "queue_calls": 0,
+      "command_buffers": 0,
+      "dispatches": 0
+    }
+  },
+  "probe_vs_off_elapsed_change_pct": {
+    "device/mixed": {
+      "n": 27,
+      "median": 1.827,
+      "p10": -9.757,
+      "p90": 19.902
+    },
+    "device/solo": {
+      "n": 27,
+      "median": 4.803,
+      "p10": -6.714,
+      "p90": 15.277
+    },
+    "membership/mixed": {
+      "n": 27,
+      "median": -3.387,
+      "p10": -11.999,
+      "p90": 5.296
+    },
+    "membership/solo": {
+      "n": 27,
+      "median": 1.098,
+      "p10": -8.82,
+      "p90": 12.329
+    }
+  },
+  "mixed_vs_solo_throughput_ratio": {
+    "device": {
+      "n": 27,
+      "median": 1.191,
+      "p10": 1.083,
+      "p90": 1.785
+    },
+    "membership": {
+      "n": 27,
+      "median": 1.207,
+      "p10": 1.075,
+      "p90": 1.864
+    },
+    "off": {
+      "n": 27,
+      "median": 1.161,
+      "p10": 1.055,
+      "p90": 1.776
+    }
+  },
+  "trials_sha256": "81897cff1656d598001df24141aaa63f8cc786b4dffd2a1d7574f99541dd42b0"
+}

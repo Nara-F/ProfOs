@@ -1,0 +1,63 @@
+--- a/tools/server/server.cpp
++++ b/tools/server/server.cpp
+@@ -31,6 +31,11 @@
+ #include <unordered_set>
+ 
+ using json = nlohmann::ordered_json;
++
++static const char * profos_trace_path() {
++    static const char * path = std::getenv("PROFOS_TRACE");
++    return path && *path ? path : nullptr;
++}
+ 
+ constexpr int HTTP_POLLING_SECONDS = 1;
+ 
+@@ -840,6 +845,9 @@
+             {"tokens_cached",       n_tokens_cached},
+             {"timings",             timings.to_json()},
+         };
++        if (profos_trace_path()) {
++            res["profos_task_id"] = id;
++        }
+         if (!stream && !probs_output.empty()) {
+             res["completion_probabilities"] = completion_token_output::probs_vector_to_json(probs_output, post_sampling_probs);
+         }
+@@ -1962,6 +1970,8 @@
+     }
+ };
+ 
++#include "profos-decode.hpp"
++
+ struct server_metrics {
+     int64_t t_start = 0;
+ 
+@@ -4135,7 +4145,7 @@
+                 batch.logits   + i,
+             };
+ 
+-            const int ret = llama_decode(ctx, batch_view);
++            const int ret = profos_decode(ctx, batch_view, slots);
+ 
+             metrics.on_decoded(slots);
+ 
+@@ -4320,7 +4330,7 @@
+ 
+                 SLT_DBG(slot, "decoding speculative batch, size = %d\n", slot.batch_spec.n_tokens);
+ 
+-                llama_decode(ctx, slot.batch_spec);
++                profos_decode(ctx, slot.batch_spec, slots);
+ 
+                 // the accepted tokens from the speculation
+                 const auto ids = common_sampler_sample_and_accept_n(slot.smpl, ctx, draft);
+@@ -4994,6 +5004,11 @@
+                 tasks.push_back(std::move(task));
+             }
+ 
++            if (profos_trace_path() && type == SERVER_TASK_TYPE_COMPLETION &&
++                    oaicompat == OAICOMPAT_TYPE_NONE && tasks.size() == 1) {
++                profos_admit(data, tasks.front().id);
++            }
++
+             task_ids = server_task::get_list_id(tasks);
+             ctx_server.queue_results.add_waiting_tasks(tasks);
+             ctx_server.queue_tasks.post(std::move(tasks));

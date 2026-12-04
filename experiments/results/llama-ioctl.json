@@ -1,0 +1,40 @@
+{
+  "groups": {
+    "one_tenant": {
+      "decodes": 248,
+      "queue_calls": 3720,
+      "command_buffers": 3720,
+      "dispatches": 156766,
+      "successful_cs": 3720,
+      "cs_equals_queue_calls": 248,
+      "positive_compute_samples": 248,
+      "compute_ns": 902303360
+    },
+    "two_tenants": {
+      "decodes": 44,
+      "queue_calls": 660,
+      "command_buffers": 660,
+      "dispatches": 27627,
+      "successful_cs": 660,
+      "cs_equals_queue_calls": 44,
+      "positive_compute_samples": 44,
+      "compute_ns": 179500568
+    }
+  },
+  "unscored_decodes": 28,
+  "seeds": [
+    8144
+  ],
+  "cases": 6,
+  "successful_cs_outside": 590,
+  "vulkan_outside": {
+    "queue_calls": 590,
+    "command_buffers": 590,
+    "dispatches": 605
+  },
+  "input_sha256": {
+    "strace": "99a2f946bbeda79d75dab7883e03d0545081db8e5d0420918b70ba4fc2b90d68",
+    "device_log": "b4c9139da0e5608939957f820feee1c9c1a83ef41bf7f27e61b8922a9e9e0ea3",
+    "trials": "0137373dc78dabe6f06654a707399ad5b2537ee3fb7fddfb622a60e58fb58207"
+  }
+}

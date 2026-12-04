@@ -1,0 +1,63 @@
+--- a/ggml/src/ggml-vulkan/ggml-vulkan.cpp
++++ b/ggml/src/ggml-vulkan/ggml-vulkan.cpp
+@@ -22,6 +22,9 @@
+ #include <vulkan/vulkan.hpp>
+
+ #include <algorithm>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
+ #include <cmath>
+ #include <iomanip>
+ #include <iostream>
+@@ -706,7 +709,18 @@
+     uint64_t value;
+ };
+
++// Count dispatches on the command buffer actually passed to a successful queue submit.
++static bool profos_capture_vk() {
++    static const bool on = [] {
++        const char * value = std::getenv("PROFOS_DEVICE");
++        const char * trace = std::getenv("PROFOS_TRACE");
++        return trace && *trace && value && std::strcmp(value, "1") == 0;
++    }();
++    return on;
++}
++
+ struct vk_submission {
++    uint64_t dispatches = 0;
+     vk::CommandBuffer buffer;
+     std::vector<vk_semaphore> wait_semaphores;
+     std::vector<vk_semaphore> signal_semaphores;
+@@ -1901,6 +1915,23 @@
+
+     std::lock_guard<std::mutex> guard(queue_mutex);
+     ctx->p->q->queue.submit(submit_infos, fence);
++    if (profos_capture_vk()) {
++        static FILE * log = [] {
++            const char * path = std::getenv("PROFOS_DEVICE_LOG");
++            if (!path) throw std::runtime_error("PROFOS_DEVICE_LOG is required");
++            FILE * out = std::fopen(path, "a");
++            if (!out) throw std::runtime_error("cannot open PROFOS_DEVICE_LOG");
++            return out;
++        }();
++        uint64_t dispatches = 0;
++        for (const auto & seq : ctx->seqs) {
++            for (const auto & item : seq) dispatches += item.dispatches;
++        }
++        if (std::fprintf(log, "{\"profos_vk\":1,\"command_buffers\":%zu,\"dispatches\":%llu}\n",
++                         submit_infos.size(), (unsigned long long) dispatches) < 0 || std::fflush(log)) {
++            throw std::runtime_error("cannot write PROFOS_DEVICE_LOG");
++        }
++    }
+
+     ctx->seqs.clear();
+ }
+@@ -5278,6 +5309,7 @@
+                                 { descriptor_set },
+                                 {});
+     subctx->s->buffer.dispatch(wg0, wg1, wg2);
++    if (profos_capture_vk()) ++subctx->s->dispatches;
+ }
+
+ static void ggml_vk_end_submission(vk_submission& s, std::vector<vk_semaphore> wait_semaphores, std::vector<vk_semaphore> signal_semaphores) {

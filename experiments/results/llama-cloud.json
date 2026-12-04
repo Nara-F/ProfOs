@@ -1,0 +1,167 @@
+{
+  "name": "profos-llama-ade1c4a0f6b2",
+  "backend": "cpu",
+  "zone": "us-central1-a",
+  "image": "debian-12-bookworm-v20261117",
+  "machine": "e2-standard-8",
+  "max_run_minutes": 40,
+  "hourly_usd": {
+    "vm": 0.26804568,
+    "disk": 0.0027397199999999997,
+    "ipv4": 0.005
+  },
+  "experiment_label": "phase2-llama",
+  "created": "2026-12-02T20:12:04.578-08:00",
+  "termination_action": "DELETE",
+  "disk_auto_delete": true,
+  "source_sha256": {
+    "server.patch": "ea0c7b795b0fc9a60cbb8bbb3bd7265864570979757f2210381f3f8bf65a846c",
+    "profos-decode.hpp": "03c12b7822d284ede3fc9df792de513155bb4952a60430151f89f4daf7a1b6f2",
+    "profos-device.hpp": "119d66d1a595ab19ef15235b6f8a795a954288a981d750d644a527d70da62eb1",
+    "cloud_probe.py": "383899032ed4e8decaf785b1f1d3193614823200e17712c2407f1ec87b8ffa8d"
+  },
+  "raw_sha256": "1bcbe94f49848154babac26ed0a194dd2d6cc0059d51568fc29d42549e940aa2",
+  "measurement": {
+    "env": {
+      "kernel": "6.1.0-56-cloud-amd64",
+      "hardware": "Model name:                              AMD EPYC 7B12",
+      "backend": "cpu",
+      "layer_offload": []
+    },
+    "harness_sha256": {
+      "run.py": "d2599e769f543a7934971091b28f811e416dbe5af0732caf60cd1b905f0b392b",
+      "score.py": "b6cf68538dccccd10ead09aedd0a8fa12818baa58eb512c9b70f24cf26b34039",
+      "device_evidence.py": "af349a9077c2098e0809002e919284941c9521d4c53572fc71e74197977313dd",
+      "ingress.py": "cd24ab5de98b96cb747281d6d76f81d01f280e0be1f45f36a1ed8e980e0d469f"
+    },
+    "seeds": [
+      9301,
+      9302,
+      9303
+    ],
+    "modes": [
+      "membership",
+      "off"
+    ],
+    "episodes": 36,
+    "model_sha256": "2e8040ceae7815abe0dcb3540b9995eaa1fa0d2ca9e797d0a635ae4433c68c2d",
+    "threshold": "strictly more than 60% of successfully decoded token positions",
+    "decision": {
+      "membership/mixed/cross": {
+        "episodes": 9,
+        "unknown_requests": 18,
+        "abstain": 9
+      },
+      "membership/mixed/drop": {
+        "episodes": 9,
+        "correct_requests": 9,
+        "unknown_requests": 9,
+        "correct": 3,
+        "abstain": 6
+      },
+      "membership/mixed/intact": {
+        "episodes": 9,
+        "correct_requests": 18,
+        "correct": 9
+      },
+      "membership/solo/cross": {
+        "episodes": 9,
+        "unknown_requests": 18,
+        "abstain": 9
+      },
+      "membership/solo/drop": {
+        "episodes": 9,
+        "unknown_requests": 9,
+        "correct_requests": 9,
+        "abstain": 9
+      },
+      "membership/solo/intact": {
+        "episodes": 9,
+        "correct_requests": 18,
+        "correct": 9
+      }
+    },
+    "token_baselines": {
+      "authenticated_http_correct": 36,
+      "equal_request_split_correct": 12
+    },
+    "compute_engine_decisions": {},
+    "batches": {
+      "membership/mixed": {
+        "A": 120,
+        "B": 120,
+        "shared": 132,
+        "unknown": 0,
+        "unavailable_device_windows": 0,
+        "failed_attempts": 0,
+        "incomplete_successes": 0,
+        "episodes_with_shared": 9
+      },
+      "membership/solo": {
+        "A": 252,
+        "B": 252,
+        "shared": 0,
+        "unknown": 0,
+        "unavailable_device_windows": 0,
+        "failed_attempts": 0,
+        "incomplete_successes": 0,
+        "episodes_with_shared": 0
+      }
+    },
+    "host_ns": {
+      "membership/mixed": {
+        "A": 1026885546,
+        "B": 1001029039,
+        "shared": 2266086315,
+        "unknown": 0
+      },
+      "membership/solo": {
+        "A": 2401659683,
+        "B": 2447703322,
+        "shared": 0,
+        "unknown": 0
+      }
+    },
+    "per_engine_ns": {},
+    "vulkan": {},
+    "probe_vs_off_elapsed_change_pct": {
+      "membership/mixed": {
+        "n": 9,
+        "median": -1.325,
+        "p10": -5.959,
+        "p90": 2.27
+      },
+      "membership/solo": {
+        "n": 9,
+        "median": -0.685,
+        "p10": -4.868,
+        "p90": 2.609
+      }
+    },
+    "mixed_vs_solo_throughput_ratio": {
+      "membership": {
+        "n": 9,
+        "median": 1.091,
+        "p10": 1.044,
+        "p90": 1.317
+      },
+      "off": {
+        "n": 9,
+        "median": 1.103,
+        "p10": 1.054,
+        "p90": 1.272
+      }
+    }
+  },
+  "stages": [
+    "NET_READY",
+    "COMPILE",
+    "AWAIT_PAYLOAD",
+    "RUN"
+  ],
+  "remaining_vms": 0,
+  "remaining_disks": 0,
+  "cleanup_checked_utc": "2026-12-03T04:19:44.970095+00:00",
+  "outer_elapsed_s": 464.69,
+  "outer_list_estimate_usd": 0.035599
+}

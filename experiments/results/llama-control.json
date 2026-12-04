@@ -1,0 +1,65 @@
+{
+  "seeds": [
+    8301,
+    8302,
+    8303,
+    8304
+  ],
+  "policy_order_seed": 614,
+  "deadline_ms": 150,
+  "definition": "Both jobs ready before feedback processing; elapsed includes synchronous isolated replay. Regret is excess sum of flow times versus shortest measured service first at fixed service costs, excluding probe cost; actual mean flow includes it.",
+  "accounting": "Prior mixed device capture is common to both policies and excluded. Control overhead includes policy parsing and additional probes.",
+  "workload": "Future prompt seed = feedback seed + 20, same owner output caps. One paired replay credit per feedback seed. Alternate FIFO by seed.",
+  "trials_sha256": "81897cff1656d598001df24141aaa63f8cc786b4dffd2a1d7574f99541dd42b0",
+  "actions_sha256": "a0b48ee9c4fe33629ba010558098d097314991dc619a03cf1d60314f8fca6f98",
+  "metrics": {
+    "intact/point": {
+      "pairs": 12,
+      "distinguishable": 9,
+      "wrong_first": 1,
+      "known_cap_wrong": 1,
+      "diagnostic_replays": 0,
+      "diagnostic_ms": 0.0,
+      "mean_flow_ms": 283.541,
+      "mean_order_regret_ms": 9.712,
+      "miss_150ms": 16,
+      "control_over_service_pct": 0.125
+    },
+    "intact/contract": {
+      "pairs": 12,
+      "distinguishable": 8,
+      "wrong_first": 0,
+      "known_cap_wrong": 0,
+      "diagnostic_replays": 4,
+      "diagnostic_ms": 1987.68,
+      "mean_flow_ms": 456.968,
+      "mean_order_regret_ms": 3.923,
+      "miss_150ms": 16,
+      "control_over_service_pct": 36.041
+    },
+    "cross/point": {
+      "pairs": 12,
+      "distinguishable": 8,
+      "wrong_first": 8,
+      "known_cap_wrong": 0,
+      "diagnostic_replays": 0,
+      "diagnostic_ms": 0.0,
+      "mean_flow_ms": 363.991,
+      "mean_order_regret_ms": 180.072,
+      "miss_150ms": 24,
+      "control_over_service_pct": 0.135
+    },
+    "cross/contract": {
+      "pairs": 12,
+      "distinguishable": 8,
+      "wrong_first": 4,
+      "known_cap_wrong": 0,
+      "diagnostic_replays": 0,
+      "diagnostic_ms": 0.0,
+      "mean_flow_ms": 323.074,
+      "mean_order_regret_ms": 106.226,
+      "miss_150ms": 20,
+      "control_over_service_pct": 0.266
+    }
+  }
+}

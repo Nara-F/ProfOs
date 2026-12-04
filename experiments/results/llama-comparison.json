@@ -1,0 +1,137 @@
+{
+  "source_sha256": "81897cff1656d598001df24141aaa63f8cc786b4dffd2a1d7574f99541dd42b0",
+  "replay_sha256": "4fbc024abf7b1a9a7454241dad67029ec0247f6cc0cc51cb59360ae859a3d2f3",
+  "mixed_episodes": 27,
+  "threshold": "strictly greater than 60% of fenced drm-engine-compute time",
+  "point_rule": "Split each batch by observed token positions. Admission-preferred trusts the admission map, falls back to HTTP for a missing row. HTTP-only ignores admission faults.",
+  "scoring": "Grade against the intact same-run physical feasible set. Solo disagreement is a separate counterfactual comparison among non-abstentions.",
+  "decisions": {
+    "contract/intact": {
+      "certified_agreement": 18,
+      "impossible": 0,
+      "compatible_but_unidentified": 0,
+      "abstain": 9,
+      "paired_solo_disagreement": 0
+    },
+    "admission_preferred/intact": {
+      "certified_agreement": 18,
+      "impossible": 0,
+      "compatible_but_unidentified": 9,
+      "abstain": 0,
+      "paired_solo_disagreement": 0
+    },
+    "http_only/intact": {
+      "certified_agreement": 18,
+      "impossible": 0,
+      "compatible_but_unidentified": 9,
+      "abstain": 0,
+      "paired_solo_disagreement": 0
+    },
+    "contract/drop": {
+      "certified_agreement": 10,
+      "impossible": 0,
+      "compatible_but_unidentified": 0,
+      "abstain": 17,
+      "paired_solo_disagreement": 0
+    },
+    "admission_preferred/drop": {
+      "certified_agreement": 18,
+      "impossible": 0,
+      "compatible_but_unidentified": 9,
+      "abstain": 0,
+      "paired_solo_disagreement": 0
+    },
+    "http_only/drop": {
+      "certified_agreement": 18,
+      "impossible": 0,
+      "compatible_but_unidentified": 9,
+      "abstain": 0,
+      "paired_solo_disagreement": 0
+    },
+    "contract/cross": {
+      "certified_agreement": 0,
+      "impossible": 0,
+      "compatible_but_unidentified": 0,
+      "abstain": 27,
+      "paired_solo_disagreement": 0
+    },
+    "admission_preferred/cross": {
+      "certified_agreement": 0,
+      "impossible": 18,
+      "compatible_but_unidentified": 9,
+      "abstain": 0,
+      "paired_solo_disagreement": 18
+    },
+    "http_only/cross": {
+      "certified_agreement": 18,
+      "impossible": 0,
+      "compatible_but_unidentified": 9,
+      "abstain": 0,
+      "paired_solo_disagreement": 0
+    }
+  },
+  "mixed_to_paired_solo_total_compute_ratio": {
+    "min": 0.5351,
+    "median": 0.8452,
+    "max": 0.9427
+  },
+  "episode_wall_ns": {
+    "mixed_off": 5125574252,
+    "solo_off": 6492174953,
+    "mixed_device": 5256816255,
+    "solo_device": 6759261349
+  },
+  "reference_workloads": 27,
+  "time_scope": "Sum broker first-submit to last-response across episodes. The useful workload is the same across policies. Diagnostic replay adds no useful requests. Startup, idle gaps between episodes and offline scoring are excluded.",
+  "always_isolated": {
+    "original_mixed_certified": 0,
+    "isolated_answers": 27,
+    "total_episode_wall_ns": 6759261349,
+    "added_diagnostic_wall_ns": 0,
+    "wall_change_vs_off_mixed_pct": 31.873,
+    "useful_throughput_change_vs_off_mixed_pct": -24.17
+  },
+  "replay_budget": "First eligible intact ambiguous mixed episodes in recorded order. Caps are episode counts. A replay yields an isolated answer only.",
+  "on_demand_replay_limit": {
+    "0": {
+      "original_mixed_certified": 18,
+      "isolated_answers": 0,
+      "total_episode_wall_ns": 5256816255,
+      "added_diagnostic_wall_ns": 0,
+      "wall_change_vs_off_mixed_pct": 2.561,
+      "useful_throughput_change_vs_off_mixed_pct": -2.497
+    },
+    "1": {
+      "original_mixed_certified": 18,
+      "isolated_answers": 1,
+      "total_episode_wall_ns": 5522415429,
+      "added_diagnostic_wall_ns": 265599174,
+      "wall_change_vs_off_mixed_pct": 7.742,
+      "useful_throughput_change_vs_off_mixed_pct": -7.186
+    },
+    "3": {
+      "original_mixed_certified": 18,
+      "isolated_answers": 3,
+      "total_episode_wall_ns": 6030019490,
+      "added_diagnostic_wall_ns": 773203235,
+      "wall_change_vs_off_mixed_pct": 17.646,
+      "useful_throughput_change_vs_off_mixed_pct": -14.999
+    },
+    "6": {
+      "original_mixed_certified": 18,
+      "isolated_answers": 6,
+      "total_episode_wall_ns": 6768793955,
+      "added_diagnostic_wall_ns": 1511977700,
+      "wall_change_vs_off_mixed_pct": 32.059,
+      "useful_throughput_change_vs_off_mixed_pct": -24.276
+    },
+    "9": {
+      "original_mixed_certified": 18,
+      "isolated_answers": 9,
+      "total_episode_wall_ns": 7535637108,
+      "added_diagnostic_wall_ns": 2278820853,
+      "wall_change_vs_off_mixed_pct": 47.02,
+      "useful_throughput_change_vs_off_mixed_pct": -31.982
+    }
+  }
+}

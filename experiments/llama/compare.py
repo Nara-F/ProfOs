@@ -69,6 +69,24 @@ def load_raw(path):
     return [json.loads(line) for line in data.splitlines()], hashlib.sha256(data).hexdigest()
 
 
+def verify_replay_identity(source, measurement):
+    # Collection records jobs by owner, but authenticated broker rows by tenant.
+    jobs = source.get("jobs", [])
+    if (Counter(j.get("owner") for j in jobs) != Counter(OWNERS)
+            or not all(isinstance(j.get("ticket"), str) and j["ticket"] for j in jobs)
+            or len({j["ticket"] for j in jobs}) != len(OWNERS)):
+        raise ValueError("invalid replay identity: source jobs")
+
+    def broker_pairs(row):
+        return Counter((b["tenant"], b["ticket"]) for b in row["broker"])
+
+    issued = Counter((j["owner"], j["ticket"]) for j in jobs)
+    expected = Counter((owner, hashlib.sha256(("replay/" + ticket).encode()).hexdigest()[:20])
+                       for owner, ticket in issued)
+    if broker_pairs(source) != issued or broker_pairs(measurement) != expected:
+        raise ValueError("replay identity mismatch")
+
+
 def compare(trials, replay_dir):
     rows, source_sha = load_raw(trials)
     repeats, replay_sha = load_raw(replay_dir / "replays.jsonl")
@@ -126,6 +144,8 @@ def compare(trials, replay_dir):
         raise ValueError("observed replay sequence differs from identified mixed abstentions")
     costs = []
     for e in repeats:
+        source = by_key[e["seed"], e["profile"], "device", "mixed"]
+        verify_replay_identity(source, e["measurement"])
         observed, totals = contract(e["measurement"], "intact")
         if (observed not in OWNERS + ("neither",) or observed != e["solo_decision"]
                 or totals.get("shared") or totals.get("unknown") or elapsed(e["measurement"]) != e["elapsed_ns"]):

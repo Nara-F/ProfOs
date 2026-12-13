@@ -1,4 +1,5 @@
 """CPU-only synthetic ledgers for the real two-tenant comparison path."""
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -40,7 +41,7 @@ def episode(seed, schedule, deltas, wall):
 
 
 class ComparisonTest(unittest.TestCase):
-    def run_fixture(self, prefix="replay/", swap=False, duplicate=False, wrong_source=False):
+    def run_fixture(self, prefix="replay/", swap=False, duplicate=False, wrong_source=False, mutate=None):
         # A feasible %: [61,81], [19,39], [40,60], [55,75].
         # Only the last is ambiguous; its isolated B answer is impossible in that mix.
         cases = [((61, 19, 20), (80, 20)), ((19, 61, 20), (20, 80)),
@@ -51,6 +52,7 @@ class ComparisonTest(unittest.TestCase):
                 row = episode(seed, schedule, times, 110 if schedule == "mixed" else 150)
                 rows.append(row)
                 rows.append(dict(seed=seed, profile="fixture", schedule=schedule, mode="off",
+                                 jobs=deepcopy(row["jobs"][::-1]),
                                  broker=[dict(b, end_ns=100) for b in row["broker"]]))
         replay = dict(seed=3, profile="fixture", solo_decision="B", elapsed_ns=160,
                       measurement=episode(3, "solo", (20, 80), 160))
@@ -67,6 +69,8 @@ class ComparisonTest(unittest.TestCase):
         measurement["broker"].reverse()
         if duplicate:
             measurement["broker"].append(measurement["broker"][0])
+        if mutate:
+            mutate(rows)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             trials = root / "trials.jsonl"
@@ -75,6 +79,14 @@ class ComparisonTest(unittest.TestCase):
             (root / "summary.json").write_text(json.dumps(dict(source_sha256=digest)))
             (root / "replays.jsonl").write_text(json.dumps(replay) + "\n")
             return compare(trials, root)
+
+    def test_control_workloads(self):
+        for index in range(4):  # device/mixed, off/mixed, device/solo, off/solo
+            for field, value in (("prompt", "unrelated"), ("n_predict", 3)):
+                with self.subTest(index=index, field=field), self.assertRaisesRegex(
+                        ValueError, "control workload"):
+                    self.run_fixture(mutate=lambda rows: rows[index]["jobs"][0]["body"].update(
+                        {field: value}))
 
     def test_replay_identity(self):
         for kwargs in (dict(prefix="other/"), dict(swap=True), dict(duplicate=True),

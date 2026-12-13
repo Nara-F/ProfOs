@@ -87,6 +87,15 @@ def verify_replay_identity(source, measurement):
         raise ValueError("replay identity mismatch")
 
 
+def request_bodies(row):
+    # Tickets include the schedule; pair the useful requests by owner instead.
+    jobs = row.get("jobs", [])
+    if (Counter(j.get("owner") for j in jobs) != Counter(OWNERS)
+            or not all(isinstance(j.get("body"), dict) and j["body"] for j in jobs)):
+        raise ValueError("invalid control workload")
+    return {j["owner"]: j["body"] for j in jobs}
+
+
 def compare(trials, replay_dir):
     rows, source_sha = load_raw(trials)
     repeats, replay_sha = load_raw(replay_dir / "replays.jsonl")
@@ -104,6 +113,12 @@ def compare(trials, replay_dir):
     for r in mixed:
         k = (r["seed"], r["profile"])
         solo = by_key[(*k, "device", "solo")]
+        mixed_off = by_key[(*k, "off", "mixed")]
+        solo_off = by_key[(*k, "off", "solo")]
+        expected = request_bodies(r)
+        for control in (solo, mixed_off, solo_off):
+            if request_bodies(control) != expected:
+                raise ValueError(f"control workload mismatch: {k} {control['mode']}/{control['schedule']}")
         mixed_answer, actual = contract(r, "intact")
         solo_answer, separate = contract(solo, "intact")
         if len(possible_solo := compatible(separate)) != 1 or solo_answer not in possible_solo:
@@ -113,8 +128,8 @@ def compare(trials, replay_dir):
             ambiguous.append(k)
         else:
             certified += 1
-        wall["mixed_off"] += elapsed(by_key[(*k, "off", "mixed")])
-        wall["solo_off"] += elapsed(by_key[(*k, "off", "solo")])
+        wall["mixed_off"] += elapsed(mixed_off)
+        wall["solo_off"] += elapsed(solo_off)
         wall["mixed_device"] += elapsed(r)
         wall["solo_device"] += elapsed(solo)
         ratios.append(sum(actual.values()) / sum(separate.values()))

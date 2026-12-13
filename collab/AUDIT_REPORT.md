@@ -1,21 +1,16 @@
-# 独立审计：CPU 合成账本评分复核
+# 独立审计：弃权混跑与重放票号配对
 
-**对象**：2026-12-13 基准化阶段，分支 exp/cpu-score-replay，交接提交 `a52417468136dc89d9274ec046d9ef654eabf95d`。
+对象：2026-12-13，exp/cpu-score-replay，交接 `5a9bd283deb3392365cafd5a607a3435a4f95d4d`。
 
-**裁决：GO，仅通过评分语义和预算记账。** 下一步优先核验重放与原任务的关联，不扩展控制器。测量契约应区分“算对一份账”和“这份账属于这次请求”。前次竞品划界和转向依据保留在 `git show 77f35d8:collab/AUDIT_REPORT.md`。
+**GO：通过本轮票号配对门槛。** 仅确认重放记录可按标签追溯到对应混跑，尚不确认各对照执行了同一工作负载。保留基准化方向，不据此恢复控制器。
 
-## 复核结果
+## 复核
 
-- 从仓库根目录运行 `python3 -B experiments/llama/test_compare.py -v`，2/2 通过，包括末端客户端缺失时拒绝计分。只用了标准库和临时文件。
-- 独立枚举：使用 test_compare.episode 构造 A、B、共享时间均为正整数且和为 100 的 4,851 组。每组检查完好、错接、删 A、删 B（反转 admissions 后删首条）。以上四种情况下，可确认的独占量 (x,y) 分别为 (A,B)、(0,0)、(0,B)、(A,0)。
-- 不调用评分器生成期望值：逐个枚举 A 分得 i=x,…,100−y；i<40 判 B，i>60 判 A，其余判均未超过。结果集为单例时才作答，否则弃权。逐项比较 compatible 返回的集合和 contract 返回的决策，19,404/19,404 一致。此枚举覆盖整数百分比边界，不覆盖任意输入格式。
-- 单删 A 时仅第二组 B 独占 61 能作答。第四组 A 至少占 55，故 B 最多占 45；入队错接后点估计给 B 分到 55+10=65，虽与独占相符，却与混跑矛盾。第三组两端恰为 40、60，均不能严格超过 60%。
-- 关闭计量 400 ns，计量 440 ns，追加 160 ns 后为 600 ns。相对关闭计量分别增加 10%、50%。两个预算下混跑可证均为 3/4；独占答案从 0 增至 1，不回填。以上均为构造值，不是实测开销或旧 27 组的复现。
+- 根目录执行 `python3 -B experiments/llama/test_compare.py -v`，3/3 通过。run.py 写入 jobs.owner，broker 使用 tenant；replay.py 按原票号派生新票。compare.py 在计算重放决策、追加成本前校验两侧多重集，不要求返回顺序。四种错配均拒绝；正确样例的混跑仍可判 3/4，构造总耗时 440→600 ns。
+- 独立枚举（在 experiments/llama 下用 Python 标准库）：对 run.workload(3, profile, "mixed") 的 balanced、A-long、B-long 各取 jobs 与原 broker 的两种排列，后者按原 owner、ticket 建立。候选行取 A/B 与两张正确派生票、字符串 foreign 的笛卡尔积，允许重复，枚举长度 0 至 3 的所有有序重放 broker。期望仅长度为 2 且两位原 owner 各持自己的派生票才通过。verify_replay_identity 共 12×(1+6+36+216)=3,108 次，接受 24 次，逐项符合预期。该检查防止意外错接，不是对请求体或采集源的认证。
 
-## 尚未通过的来源校验
+## 下一步：控制配对负对照
 
-复现了一个负对照：给测试账本补入与 broker 对应的 jobs（tenant、ticket），重算 trials 摘要。将重放 measurement 的 broker 和 admissions 票号同步改为 SHA256("replay/"+原票号) 的前 20 个十六进制字符，再仅将前缀换为 "other/" 重算。外层 seed、profile、决策、时间不变。两次 compare 均接受，预算表完全相同。
+在 test_compare.ComparisonTest.run_fixture 调用 compare 前，仅将 trials 第三行（seed=0、device/solo）的 jobs[0].body.prompt 换为 unrelated，重写 trials 并更新 summary.source_sha256。与原样例相比，返回值仅 source_sha256 改变，所有评分与预算仍相同。这是构造的台账不一致，不能推断历史结果错误。
 
-replay.py 使用第一种映射；compare.py 核对了外层顺序与记录内部一致性，却未将内层票号绑定回原任务。此反例说明错配可能漏检，不说明历史数据实际错配，也不改变本轮手算结果。
-
-**下一轮门槛**：用符合采集格式的最小账本校验原 jobs 到重放 broker 的租户及派生票号一一对应；正确重放通过，内部一致但来自其他请求的重放在计入预算前被拒绝。只需 CPU。此校验防错配，不证明采集端可信。无需继续堆叠同类百分比样例或据此申请 GPU。
+建议仅做一次 CPU 对照门槛：给 off 样例补齐采集格式的 jobs，按 owner 核对四种条件的请求体；保持原有正常样例通过，单改 solo 或 off 的提示或预测长度应在报出对照结论前失败。不要跨 schedule 强求票号相同，run.workload 的票号包含 schedule。此后优先检验真实工作负载上的证据价值，不扩张成通用日志校验框架。本轮未复跑硬件。

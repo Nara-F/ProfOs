@@ -1,0 +1,79 @@
+"""Run a planned AMD Vulkan comparison, including fault injection and isolated replay."""
+import argparse
+from collections import Counter
+import hashlib
+from itertools import product
+import json
+from pathlib import Path
+
+from compare import compare, load_raw
+import replay
+import run
+from score import score
+
+MODES = ("off", "device")
+FIELDS = ("seed", "profile", "mode", "schedule")
+
+
+def write_json(path, data):
+    path.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def coverage(planned, rows):
+    expected = set(planned)
+    counts = Counter(tuple(row[k] for k in FIELDS) for row in rows)
+    return dict(planned=len(expected), completed=len(expected.intersection(counts)),
+                missing=sorted(expected.difference(counts)),
+                unexpected=sorted(counts.keys() - expected),
+                duplicates=sorted(k for k, n in counts.items() if n > 1))
+
+
+def benchmark(out, seed, repeats, binary, model):
+    if repeats < 1:
+        raise ValueError("need a positive repeat count")
+    planned = list(product(range(seed, seed + repeats), run.PROFILES, MODES, ("solo", "mixed")))
+    out.mkdir(parents=True)
+    plan = out / "plan.json"
+    write_json(plan, dict(fields=FIELDS, trials=planned))
+    plan_sha = hashlib.sha256(plan.read_bytes()).hexdigest()
+    trials = out / "collection" / "trials.jsonl"
+    common = dict(binary=binary, model=model, backend="vulkan")
+    try:
+        run.run(argparse.Namespace(**common, out=trials.parent, seed=seed,
+                                   repeats=repeats, modes=MODES))
+    finally:
+        # Preserve the shortfall even when the server exits midway through a run.
+        rows, digest = load_raw(trials) if trials.exists() else ([], None)
+        counts = coverage(planned, rows)
+        write_json(out / "coverage.json", counts)
+    if counts["missing"] or counts["unexpected"] or counts["duplicates"]:
+        raise ValueError(f"trial plan mismatch, see {out / 'coverage.json'}")
+
+    scores, ledger = score(rows)
+    write_json(out / "scores.json", dict(scores, trials_sha256=digest))
+    with (out / "ledger.jsonl").open("w") as stream:
+        for row in ledger:
+            print(json.dumps(row), file=stream)
+
+    isolated = out / "replay"
+    summary = replay.run(argparse.Namespace(**common, out=isolated, trials=trials))
+    write_json(isolated / "summary.json", summary)
+    result = compare(trials, isolated)
+    if result["source_sha256"] != digest:
+        raise ValueError("trial ledger changed after coverage check")
+    result.update(plan_sha256=plan_sha, coverage=counts, seeds=scores["seeds"],
+                  profiles=run.PROFILES, modes=MODES, model_sha256=run.MODEL_SHA,
+                  mixed_batches=scores["batches"]["device/mixed"],
+                  paired_mixed_wall_change_pct=scores["probe_vs_off_elapsed_change_pct"]["device/mixed"])
+    write_json(out / "benchmark.json", result)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--seed", type=int, default=8401)
+    parser.add_argument("--repeats", type=int, default=9)
+    parser.add_argument("--binary", type=Path, default=Path("outputs/phase2/build/bin/llama-server"))
+    parser.add_argument("--model", type=Path, default=Path("outputs/phase2/model.gguf"))
+    args = parser.parse_args()
+    benchmark(args.out.resolve(), args.seed, args.repeats, args.binary, args.model)

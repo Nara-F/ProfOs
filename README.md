@@ -2,6 +2,17 @@
 
 ProfOs 研究共享计算环境中的性能归因。多个租户的请求合批运行时，哪些 GPU 计算时间能归到具体租户，哪些只能给出范围，什么时候应该放弃判断？当前工作围绕这个问题构建可复跑的测量基准。
 
+## 复跑双租户基准
+
+在仓库根目录使用 Python 3.11+。第一条命令仅需 CPU。第二条需要 Linux、AMD GPU、RADV、支持 `drm-engine-compute` 的驱动和带探针的 llama-server。首次运行按 `git show ba90787:collab/HANDOFF.md` 中的模型下载和 `build.sh` 步骤准备环境，输出路径须为新目录。
+
+```sh
+python3 -B -m unittest discover -s experiments/llama -v
+VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json python3 -B experiments/llama/benchmark.py --seed 8401 --repeats 9 --out outputs/repro
+```
+
+[基准入口](experiments/llama/benchmark.py) 先写 `plan.json`，采集后在 `coverage.json` 列出缺失、重复和计划外的组。计划匹配后才进入评分、故障注入和独占重放。[示例结果](experiments/results/llama-benchmark.json) 中的 `decisions` 衡量原混跑的可判性，`on_demand_replay_limit` 单列不同重放次数下的独跑答案和耗时。
+
 ## 手动指派 Agent
 
 在仓库根目录打开对话，直接输入下列指令。一次只指派一个角色，可以连续指派同一角色。两者不会自动轮换，普通咨询和仓库维护也不会启动研究轮次。

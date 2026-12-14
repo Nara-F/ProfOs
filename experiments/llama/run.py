@@ -88,22 +88,24 @@ def serve_group(base, listener_sock, clients, origin, pool, requests):
     return broker, returns
 
 
-def workload(seed, profile, schedule="warmup", *, pad_short=False):
+def workload(seed, profile, schedule="warmup", *, pad_short=False, short_tokens=8):
     # Each mirror assigns the exact same two bodies to opposite peers. Tickets are opaque.
     rng = random.Random(seed)
     topics = ["a river", "a bicycle", "a forest", "a compass", "a city", "a bridge"]
     topics = rng.sample(topics, 2)
     owners = ("B", "A") if profile == "B-long" else ("A", "B")
-    counts = (28, 28) if profile == "balanced" else (48, 8)
+    counts = (28, 28) if profile == "balanced" else (56 - short_tokens, short_tokens)
     jobs = []
     for owner, topic, count in zip(owners, topics, counts):
         body = dict(prompt=f"Write a short story about {topic}. Begin the story now.",
                     n_predict=count, temperature=0, seed=seed, cache_prompt=False,
                     stream=False, ignore_eos=True)
         tag = f"{seed}/{profile}/{schedule}/{len(jobs)}".encode()
-        if pad_short and count == 8:
-            # Offset 40 fewer generated tokens. Verify with the server tokenizer below.
-            body["prompt"] += " story" * 40
+        if short_tokens != 8 and profile != "balanced":
+            tag += f"/short-{short_tokens}".encode()
+        if pad_short and count == short_tokens:
+            # Offset fewer generated tokens. Verify with the server tokenizer below.
+            body["prompt"] += " story" * (counts[0] - counts[1])
             tag += b"/pad-short"
         jobs.append(dict(ticket=hashlib.sha256(tag).hexdigest()[:20], owner=owner, body=body))
     return jobs
@@ -163,7 +165,7 @@ def server(args, folder, mode):
                     proc.wait()
 
 
-def run(args, *, pad_short=False):
+def run(args, *, pad_short=False, short_tokens=8):
     if args.out.exists():
         raise ValueError(f"run directory already exists: {args.out}")
     with args.model.open("rb") as stream:
@@ -191,7 +193,8 @@ def run(args, *, pad_short=False):
                     serve_group(base, listener_sock, clients, origin, pool, workload(41, "balanced"))
                     admission = Path(str(trace) + ".admit")
                     for profile, schedule in cases:
-                        jobs = workload(seed, profile, schedule, pad_short=pad_short)
+                        jobs = workload(seed, profile, schedule, pad_short=pad_short,
+                                        short_tokens=short_tokens)
                         # Independent of the scheduler patch: tokenize the issued text and
                         # record the predicted number of non-cached decode positions.
                         for job in jobs:

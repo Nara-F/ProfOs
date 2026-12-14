@@ -31,9 +31,10 @@ class PlanTest(unittest.TestCase):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp) / "result"
 
-                def collect(args, *, pad_short):
-                    self.assertFalse(pad_short)
+                def collect(args, **options):
+                    self.assertEqual(options, {"short_tokens": 16})
                     plan = json.loads((root / "plan.json").read_text())
+                    self.assertEqual(plan["short_tokens"], 16)
                     self.assertCountEqual(map(tuple, plan["trials"]), keys)
                     args.out.mkdir()
                     observed = [k for k in reversed(keys) if k not in removed] + added
@@ -46,7 +47,7 @@ class PlanTest(unittest.TestCase):
                 error = RuntimeError if case == "interrupted" else ValueError
                 with patch.object(benchmark.run, "run", collect), patch.object(benchmark, "score") as score:
                     with self.assertRaises(error):
-                        benchmark.benchmark(root, 10, 2, None, None)
+                        benchmark.benchmark(root, 10, 2, None, None, short_tokens=16)
                     score.assert_not_called()
                 report = json.loads((root / "coverage.json").read_text())
                 self.assertEqual(report["planned"], 24)

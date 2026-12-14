@@ -5,7 +5,8 @@ import json
 from pathlib import Path
 from statistics import median
 
-from compare import ENGINE, compatible, load_raw
+from benchmark import completed_mixed
+from compare import ENGINE, compatible
 from score import bindings, classify, compute_decision
 
 FAULTS = ("intact", "admission_swap", "http_swap", "both_swap")
@@ -67,13 +68,8 @@ def outcomes(row):
 
 
 def evaluate(root):
-    report = json.loads((root / "benchmark.json").read_text())
-    rows, sha = load_raw(root / "collection" / "trials.jsonl")
-    if sha != report["source_sha256"]:
-        raise ValueError("trial ledger differs from completed benchmark")
-    mixed = [r for r in rows if (r["mode"], r["schedule"]) == ("device", "mixed")]
-    if not mixed or len(mixed) != report["mixed_episodes"]:
-        raise ValueError("mixed denominator differs from completed benchmark")
+    report, mixed = completed_mixed(root)
+    sha = report["source_sha256"]
     counts = defaultdict(Counter)
     equal = shared = 0
     excess = []

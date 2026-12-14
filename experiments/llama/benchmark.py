@@ -28,20 +28,35 @@ def coverage(planned, rows):
                 duplicates=sorted(k for k, n in counts.items() if n > 1))
 
 
-def benchmark(out, seed, repeats, binary, model, *, pad_short=False):
+def completed_mixed(root):
+    report = json.loads((root / "benchmark.json").read_text())
+    rows, sha = load_raw(root / "collection" / "trials.jsonl")
+    if sha != report["source_sha256"]:
+        raise ValueError("trial ledger differs from completed benchmark")
+    mixed = [r for r in rows if (r["mode"], r["schedule"]) == ("device", "mixed")]
+    if not mixed or len(mixed) != report["mixed_episodes"]:
+        raise ValueError("mixed denominator differs from completed benchmark")
+    return report, mixed
+
+
+def benchmark(out, seed, repeats, binary, model, *, pad_short=False, short_tokens=8):
     if repeats < 1:
         raise ValueError("need a positive repeat count")
+    if not 1 <= short_tokens < 28:
+        raise ValueError("short generation must have 1 to 27 tokens")
     planned = list(product(range(seed, seed + repeats), run.PROFILES, MODES, ("solo", "mixed")))
     out.mkdir(parents=True)
     plan = out / "plan.json"
     config = {"pad_short": True} if pad_short else {}
+    if short_tokens != 8:
+        config["short_tokens"] = short_tokens
     write_json(plan, dict(fields=FIELDS, trials=planned, **config))
     plan_sha = hashlib.sha256(plan.read_bytes()).hexdigest()
     trials = out / "collection" / "trials.jsonl"
     common = dict(binary=binary, model=model, backend="vulkan")
     try:
         run.run(argparse.Namespace(**common, out=trials.parent, seed=seed,
-                                   repeats=repeats, modes=MODES), pad_short=pad_short)
+                                   repeats=repeats, modes=MODES), **config)
     finally:
         # Preserve the shortfall even when the server exits midway through a run.
         rows, digest = load_raw(trials) if trials.exists() else ([], None)
@@ -74,10 +89,12 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=8401)
     parser.add_argument("--repeats", type=int, default=9)
+    parser.add_argument("--short-tokens", type=int, default=8,
+                        help="Shorter generation in mirrored pairs, out of 56 total tokens")
     parser.add_argument("--pad-short", action="store_true",
                         help="Equalize token positions by extending the short-generation prompt")
     parser.add_argument("--binary", type=Path, default=Path("outputs/phase2/build/bin/llama-server"))
     parser.add_argument("--model", type=Path, default=Path("outputs/phase2/model.gguf"))
     args = parser.parse_args()
     benchmark(args.out.resolve(), args.seed, args.repeats, args.binary, args.model,
-              pad_short=args.pad_short)
+              pad_short=args.pad_short, short_tokens=args.short_tokens)

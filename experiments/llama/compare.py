@@ -21,18 +21,20 @@ def contract(row, fault):
     return answer, receipt["engines"][ENGINE]
 
 
-def compatible(times):
+def compatible(times, threshold=Fraction(3, 5)):
     # The two real tenants jointly exhaust the window. Give every unlabeled or
     # shared nanosecond first to B, then to A to bound A's feasible share.
     total = sum(times.values())
-    low = times.get("A", 0)
-    high = total - times.get("B", 0)
+    if not Fraction(1, 2) <= threshold <= 1 or total <= 0 or min(times.values()) < 0:
+        raise ValueError("invalid two-tenant threshold or time allocation")
+    a, b = times.get("A", 0), times.get("B", 0)
+    limit = threshold * total
     answers = set()
-    if 5 * high > 3 * total:
+    if total - b > limit:
         answers.add("A")
-    if 5 * low < 2 * total:
+    if total - a > limit:
         answers.add("B")
-    if 5 * low <= 3 * total and 5 * high >= 2 * total:
+    if max(a, b) <= limit:
         answers.add("neither")
     return answers
 

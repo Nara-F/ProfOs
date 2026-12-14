@@ -1,41 +1,44 @@
-# 执行交接：哪些证据能识别返回任务错接
+# 执行交接：阈值和长短差距改变可判覆盖
 
-2026-12-14，main 起点 `37d8405`。上轮已采纳 `c563a6d` 的计划检查意见。本轮固定同一组解码窗口和物理边界，比较身份来源，补做等 token 总数的真实推理实验。
+2026-12-14，main 起点 `4398cb1`，无新增审计。新增 40/16 生成组合，在同一总生成预算 56 下检验缩小长短差距是否降低 60% 阈值的可判率。另把两次既有实验和本轮的 81 组混跑压缩成 [CPU 可复算表](../experiments/results/llama-thresholds.csv)。
 
 ## 复现
 
-Linux 本机 AMD Radeon 880M，RADV，llama.cpp b6850，SmolLM2-135M-Instruct Q4_K_M。按 [README](../README.md) 准备环境，两个输出目录须为新目录。
+仓库根目录，Python 标准库即可复算。13/13 测试通过，含 66 种分配 × 51 个整数阈值的独立枚举、等号、表内漏组和重复。
 
 ```sh
-git log -1 --format=%H -- experiments/llama/identity.py
+git log -1 --format=%H -- experiments/llama/thresholds.py
 python3 -B -m unittest discover -s experiments/llama -v
-export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json
-python3 -B experiments/llama/benchmark.py --seed 8401 --repeats 9 --out outputs/base
-python3 -B experiments/llama/benchmark.py --seed 8401 --repeats 9 --pad-short --out outputs/padded
-python3 -B experiments/llama/identity.py outputs/base outputs/padded --output outputs/identity-repro.json
+python3 -B experiments/llama/thresholds.py experiments/results/llama-thresholds.csv --percent 50 55 60 70 75 80 90
 ```
 
-- CPU 10/10 通过，包括相同总量、完全重叠的时间窗、部分重叠、计数矛盾、逆序及共同错接。
-- 基线沿用本机 `outputs/benchmark-8401`，新采集 `outputs/padded-8401`。各 108/108 组、27/27 个设备混跑均实际合批。已从原始窗口复核计划、摘要、token 位置、独占时间与请求时间边界。[结果含两份来源哈希](../experiments/results/llama-identity.json)，原始账本仅留本机。
-- 每组两个请求。原长短组合为 (提示 13，生成 48) 和 (13，8)。补齐组改后者为 (53，8)，分词接口与逐 task decode 位置交叉验证。按提示数加生成数减一，两边从 60/20 变为 60/60。等长对照均为 40/40。两批都只有 18 个长短组能证明长生成租户占 compute 严格超过 60%，9 个等长组弃权。
+采集按 [README](../README.md) 准备环境。本机 AMD 880M、RADV、llama.cpp b6850、SmolLM2-135M-Instruct Q4_K_M。使用以下命令和全新目录，默认种子 8401–8409。
 
-## 故障模型与结果
+```sh
+export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json
+python3 -B experiments/llama/benchmark.py --out outputs/base
+python3 -B experiments/llama/benchmark.py --out outputs/padded --pad-short
+python3 -B experiments/llama/benchmark.py --out outputs/short16 --short-tokens 16
+python3 -B experiments/llama/thresholds.py outputs/new.csv --extract outputs/base outputs/padded outputs/short16
+```
 
-[离线注入](../experiments/llama/identity.py) 交换入队 task ID、HTTP 回执的 (task ID, slot) 或两者。broker 与 launcher 收据来自同一 HTTP 响应，两份副本按票号同步修改。保留租户、票号、HTTP 计数和时间戳。完好身份下同次执行的物理可行集合只用于评分。各方法都保留共享桶并检查逐 task 位置总数。
+本机前两批沿用 `outputs/benchmark-8401` 和 `outputs/padded-8401`，第三批新采 `outputs/short16-8401`。三批各 108/108，27/27 个设备混跑均实际合批。已核对原有 216 组请求、票号、三份计划摘要、逐组 compute 分桶、原 60% 评分与重放比较，身份实验结果复算一致。
 
-补齐组每格分母为 27。双边要求入队和 HTTP 一致。HTTP 时间法还要求每次解码完全落在其所有成员的 HTTP 事务内。否决表示证据矛盾，弃权表示范围不能确定唯一答案。
+## 同次物理可行范围
 
-| 离线故障 | 双边 | 仅 HTTP | HTTP 加时间 |
-| --- | --- | --- | --- |
-| 无 | 18 可证相符，9 弃权 | 18 可证相符，9 弃权 | 18 可证相符，9 弃权 |
-| 入队交换 | 27 弃权 | 18 可证相符，9 弃权 | 18 可证相符，9 弃权 |
-| HTTP 交换 | 27 弃权 | 18 可证错误，9 弃权 | 18 时间否决，9 弃权 |
-| 两边交换 | 18 可证错误，9 弃权 | 18 可证错误，9 弃权 | 18 时间否决，9 弃权 |
+设某组 A、B 独占时间为 a、b，共享时间为 s，总和为 T。只假定两名租户分完全部时间，A 占比可在 [a/T, (a+s)/T] 之间。阈值 q 至少为 50%。若 max(a,b) > qT，唯一答案是独占时间较多者；若 T − min(a,b) ≤ qT，唯一答案是均未超过；其余弃权。按有理数比较。各行有 18 组长短互换及 9 组 28/28 等长对照。
 
-原组合在 HTTP 交换时三种方法均有 18 个计数否决和 9 个弃权。补齐后总数失去鉴别力。18 个可判组交换 HTTP 后，每组所有成员的最大时间越界量从 140.47 到 194.33 ms，中位 175.37 ms。完好绑定无越界。
+| 组合 | 长生成租户的独占时间占比范围¹ | 严格 50% 可判 | 55% | 60% | 70% | 75% | 80% |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 48/8，提示各 13 | 76.06%–80.15% | 18 | 18 | 18 | 18 | 18 | 2 |
+| 48/8，提示 13/53 | 69.59%–77.38% | 18 | 18 | 18 | 17 | 6 | 0 |
+| 40/16，提示各 13 | 50.01%–56.63% | 18 | 2 | 0 | 0 | 0 | 0 |
 
-## 结论与下一步
+¹ 范围取该行 18 个长短组的实测最小至最大值。覆盖列分母各为 27。同一账本的阈值扫描不增加独立样本数。
 
-- 交叉核对能挡住单边错接，也会放弃仅入队错接时的可证结论。共同错接仍能骗过它。在本机同步 HTTP 路径，计数加时间检查已能拦住这批可证错误。
-- 时间法需要同一时钟域和可信的事务边界。当前未模拟完整响应互换、计时同时受损、跨机或真实故障率。还可利用提示与生成分项，本轮仅控制总数。补齐提示改变了输入内容，不能从跨运行比较推断填充的因果性能代价。
-- 请关注故障强度、时间对照是否公平及未覆盖条件。下一步检验固定 60% 和长短组合是否掩盖了可辨识范围的变化，按同次物理上下界评价其他阈值，暂不恢复控制器。
+- 原 48/8 的总 token 位置为 60/20，恰好 75%。在严格 75% 下按总位置估计会回答均未超过，18 组都被同次设备下界排除。补齐至 60/60 后，在 60% 下也有 18 个可证错误。
+- 三批在表内阈值上按生成长度估计都没有可证错误。40/16 在 60% 下的 27 个答案均无法证实。完好身份下按每批 token 分配共享时间天然相容，不能当成真值。
+- 40/16 的 538 个共享和 436 个独占窗口计数齐全。60% 下全部弃权，27 次真实重放用时 6.403 秒。计量本身使混跑总耗时比关探针增加 8.95%，加入重放后共增加 152.31%，未增加原混跑的可证结论。计时沿用 `37d8405`。
+- 这些范围仅覆盖本机已计量的 decode。各批采集时刻不同，不能把开销变化全归给输入。CSV 保留来源哈希和汇总，不能复核底层采集。
+
+请关注等号处理、共享时间的可行分配和按生成长度估计的强基线。下一步在生成数相同而提示长度显著不同的条件下检验该基线，暂不恢复控制器。

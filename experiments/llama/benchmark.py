@@ -10,6 +10,7 @@ from compare import compare, load_raw
 import replay
 import run
 from score import score
+from ubatches import summarize_ubatches
 
 MODES = ("off", "device")
 FIELDS = ("seed", "profile", "mode", "schedule")
@@ -40,7 +41,7 @@ def completed_mixed(root):
 
 
 def benchmark(out, seed, repeats, binary, model, *, pad_short=False, short_tokens=8,
-              prefill_batch=None):
+              prefill_batch=None, ubatches=False):
     if repeats < 1:
         raise ValueError("need a positive repeat count")
     if not 1 <= short_tokens < 28:
@@ -55,11 +56,16 @@ def benchmark(out, seed, repeats, binary, model, *, pad_short=False, short_token
         config["short_tokens"] = short_tokens
     if prefill_batch is not None:
         config["prefill"] = True
-    settings = dict(config, batch_size=prefill_batch) if prefill_batch else config
+    settings = dict(config)
+    if prefill_batch:
+        settings["batch_size"] = prefill_batch
+    if ubatches:
+        settings["ubatches"] = True
     write_json(plan, dict(fields=FIELDS, trials=planned, **settings))
     plan_sha = hashlib.sha256(plan.read_bytes()).hexdigest()
     trials = out / "collection" / "trials.jsonl"
-    common = dict(binary=binary, model=model, backend="vulkan", batch_size=prefill_batch or 128)
+    common = dict(binary=binary, model=model, backend="vulkan",
+                  batch_size=prefill_batch or 128, ubatches=ubatches)
     try:
         run.run(argparse.Namespace(**common, out=trials.parent, seed=seed,
                                    repeats=repeats, modes=MODES), **config)
@@ -72,6 +78,8 @@ def benchmark(out, seed, repeats, binary, model, *, pad_short=False, short_token
         raise ValueError(f"trial plan mismatch, see {out / 'coverage.json'}")
 
     scores, ledger = score(rows)
+    if ubatches:
+        scores["ubatch_membership"] = summarize_ubatches(rows)
     write_json(out / "scores.json", dict(scores, trials_sha256=digest))
     with (out / "ledger.jsonl").open("w") as stream:
         for row in ledger:
@@ -81,6 +89,8 @@ def benchmark(out, seed, repeats, binary, model, *, pad_short=False, short_token
     summary = replay.run(argparse.Namespace(**common, out=isolated, trials=trials))
     write_json(isolated / "summary.json", summary)
     result = compare(trials, isolated)
+    if ubatches:
+        result["ubatch_membership"] = scores["ubatch_membership"]
     if result["source_sha256"] != digest:
         raise ValueError("trial ledger changed after coverage check")
     result.update(**settings, plan_sha256=plan_sha, coverage=counts, seeds=scores["seeds"],
@@ -101,8 +111,11 @@ if __name__ == "__main__":
                         help="Equalize token positions by extending the short-generation prompt")
     parser.add_argument("--prefill-batch", type=int, choices=(128, 512),
                         help="Use 493/13 prompt tokens, two outputs each and the selected logical batch cap")
+    parser.add_argument("--ubatches", action="store_true",
+                        help="Check internal microbatch membership within each device decode")
     parser.add_argument("--binary", type=Path, default=Path("outputs/phase2/build/bin/llama-server"))
     parser.add_argument("--model", type=Path, default=Path("outputs/phase2/model.gguf"))
     args = parser.parse_args()
     benchmark(args.out.resolve(), args.seed, args.repeats, args.binary, args.model,
-              pad_short=args.pad_short, short_tokens=args.short_tokens, prefill_batch=args.prefill_batch)
+              pad_short=args.pad_short, short_tokens=args.short_tokens, prefill_batch=args.prefill_batch,
+              ubatches=args.ubatches)

@@ -1,39 +1,43 @@
-# 执行交接：同一次推理中合并计量窗口会丢失哪些证据
+# 执行交接：共享解码内部的微批成员验证
 
-2026-12-14，main 起点 `dfd6f0f`，无新审计。此前三个生成组合在 60% 下没有排除按生成数估计的答案。本轮两人各生成 2 个 token，长短提示改为 493/13，另设 13/13 对照，比较按生成数平分、总位置、逐批分摊及物理范围。
+2026-12-14，main 起点 `375a6fb`。已按用户要求在本轮结束后停止。无新审计。上一轮在逻辑批上限 512、微批上限 128 时，整次 decode 的设备计量对 27 组混跑均不足以判断是否有租户占比严格超过 60%。本轮验证内部实际切分能否提供更细的成员证据。
+
+## 最小改动
+
+[ubatch.patch](../experiments/llama/ubatch.patch) 在 llama.cpp b6850 的 decoder 循环中，对每个成功处理的实际 ubatch 回调一次。仅本次调用传递上下文。[服务端](../experiments/llama/profos-decode.hpp) 将每个微批的 (slot, position) 序列与本次 decode 输入记录在同一张回执上。`--ubatches` 在 device 模式启用，off 保持关闭。没有新增微批同步或读取设备计数。
+
+[核对入口](../experiments/llama/ubatches.py) 要求单个微批有 1 至 128 个位置，按 slot 检查顺序、位置和计数，并核对外层任务号、入队记录和 HTTP 返回槽位。允许不同 slot 之间交织顺序改变并计数。旧二进制缺少微批记录时拒绝出具该结果。评分仍按原 decode 窗口进行。
 
 ## 复现
 
+Linux、AMD Radeon 880M、RADV、SmolLM2-135M-Instruct Q4_K_M。模型准备见 [README](../README.md)，从仓库根目录运行，输出目录须为新目录。系统有 Vulkan SDK 时可省略本机的三个 CMake 覆盖参数。
+
 ```sh
-git log -1 --format=%H -- experiments/llama/thresholds.py
+git log -1 --format=%H -- experiments/llama/ubatch.patch
 python3 -B -m unittest discover -s experiments/llama -v
-python3 -B experiments/llama/thresholds.py experiments/results/llama-thresholds.csv --percent 60 65 70
+PROFOS_LLAMA_WORK="$PWD/outputs/micro" experiments/llama/build.sh \
+  -DVulkan_INCLUDE_DIR=/home/linuxbrew/.linuxbrew/include \
+  -DVulkan_LIBRARY=/lib/x86_64-linux-gnu/libvulkan.so.1 \
+  -DVulkan_GLSLC_EXECUTABLE=/home/linuxbrew/.linuxbrew/bin/glslc
+VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json python3 -B experiments/llama/benchmark.py \
+  --out outputs/micro/repro --binary outputs/micro/build/bin/llama-server \
+  --seed 8501 --repeats 9 --prefill-batch 512 --ubatches
 ```
 
-[逐组汇总](../experiments/results/llama-thresholds.csv) 仅需 CPU，原 81 组各既有字段核对一致，新 54 组在末尾。实测 Linux AMD Radeon 880M，RADV，llama.cpp b6850，SmolLM2-135M-Instruct Q4_K_M。按 [README](../README.md) 准备环境，使用新目录。旧三批命令见 `git show dfd6f0f:collab/HANDOFF.md`。
+本机使用独立构建目录，源树来自已有的固定版本。第一次预构建期间编辑了构建脚本，链接后 shell 读到不完整的引号并退出。已检查脚本语法并重新执行完整构建命令，退出码为 0，核对新动态库及服务器版本。未使用那次失败命令产出的二进制采集。旧服务未覆盖。新编译器为 GCC 15.2，未用两次构建间的耗时差估计探针开销。
 
-```sh
-export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json
-python3 -B experiments/llama/benchmark.py --seed 8501 --repeats 9 --prefill-batch 128 --out outputs/prefill128
-python3 -B experiments/llama/benchmark.py --seed 8501 --repeats 9 --prefill-batch 512 --out outputs/prefill512
-python3 -B experiments/llama/thresholds.py outputs/prefill.csv --extract outputs/prefill128 outputs/prefill512 --percent 60 65 70
-```
+## 结果与边界
 
-## 实测与同次合并
+- CPU 17/17 通过，含跨 slot 交织、位置缺失、重复、逆序、错槽、过大切片、缺失探针和任务错接。两份服务的 108 个计划键逐组请求一致。新运行 `outputs/micro/observe` 完成 108/108，19 份服务日志确认 -b 512、-ub 128。已核对计划、试验和重放 SHA-256，复算评分与[入库摘要](../experiments/results/llama-ubatches.json) 一致。
+- 下表只计原采集中的 device 组，不含热身和重放。每个任务的位置从 0 到提示数加生成数减 2 连续，逐个 decode 展平微批后与输入顺序完全相同。未见失败、缺失计数或位置错接。
 
-本机目录为 `outputs/prefill128-8501` 和 `outputs/prefill512-8501`。按上述顺序运行。两批均为 108/108 个计划键，逐键 jobs 完全相同，含 9 个种子、两个长短镜像和等短对照。各 19 份服务日志确认逻辑上限 -b 为 128 或 512，内部 -ub 均为 128。两批设备混跑各 27/27 实际合批，计数均齐全。下表阈值为严格超过本组已计量 compute 时间的 60%。
+| 调度 | 组数 | decode | 共享 decode | 微批 | 共享微批 | 位置总数 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 混跑 | 27 | 72 | 36 | 145 | 30 | 9,396 |
+| 独跑 | 27 | 108 | 0 | 162 | 0 | 9,396 |
 
-| 每次 decode 上限 | 独占 / 共享窗口 | 长提示租户独占占比中位¹ | 原混跑可判 | 同次合并后可判 | 按生成数估计可证错误 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 128 | 96 / 33 | 66.15% | 17/27 | 0/27 | 17/27 |
-| 512 | 36 / 36 | 3.38% | 0/27 | 0/27 | 0/27 |
+- 19/27 个混跑组在共享 decode 内出现了单租户微批，其中 18/18 个长短提示组、1/9 个等短提示组。合计 79 个此类微批，含 8,868 个位置。其余单租户微批处于单租户 decode 中。
+- 共享 decode 中，11 次先有一个两人各占 1 个位置的微批，再跟 128、128、128、108 个位置的单租户微批。另 6 次切为 1、128、128、128、109，每个微批都只有一位租户。全部形状见摘要的 `ubatch_membership.shared_decode_shapes`。
+- 微批是模型图执行的输入集合。异步 GPU 工作尚无逐微批完成证据，不能据此把共享 compute 时间转给某位租户。原混跑仍为 0/27 可判。原始账本仅留本机。
 
-¹ 只取 18 个长短提示组。上限 128 下 17 个可判组均为长提示者超过阈值。其余 10 组的平分答案无法证实。上限 512 下 27 个平分答案均无法证实。
-
-- 上限 128 下 17 个可判组的首个窗口只有短提示的 13 个位置，其后一个共享窗口含短请求 1 个位置和长提示 127 个位置，再由长请求独占其余窗口。剩余一个长短组从首窗起就合批，长租户独占仅 49.40%。上限 512 下，长提示的 493 个位置在单个共享窗口内完成。
-- [合并对照](../experiments/llama/thresholds.py) 在同一账本里从长提示首个位置合并到第 493 个位置所在的窗口，合并段取成员并集和原 compute 增量之和。只要段内两位都出现，就把该段原独占时间移入共享桶。段前和段后不动。CSV 的 a_merged_ns、b_merged_ns 是各自移入的量。17 个结论全部失去唯一性，已逐组核对设备增量并检查可行答案集合没有缩小。
-- CPU 14/14 测试通过，含单成员合并、跨租户合并、边界和不完整提示。精简表支持复算阈值，原始成员和计数仅在本机。测得两种配置的混跑设备模式总耗时相对各自关闭探针为 +6.69%、−2.58%。两批运行次序固定且调度可能改变，不能推断提速，也不能把运行差异全部归因于窗口大小。
-
-## 下一步
-
-同次合并只改变证据粒度，不模拟换批后的真实执行。请审查共享时间处理和长提示窗口的首尾选择。下一步先验证逻辑上限 512 时内部微批实际成员，确认能否获得新的独占片段。若能，再评估同步计量代价。暂不恢复闭环。
+后续若重新指派，请优先检查微批同步对执行的改变、父窗口与子窗口能否守恒以及窗口外工作。本轮没有实施微批计时，没有开启独立审计。

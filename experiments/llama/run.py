@@ -137,12 +137,14 @@ def server(args, folder, mode):
     base = f"http://127.0.0.1:{port}"
     trace, device = (folder / f for f in ("decode.jsonl", "device.jsonl"))
     env = os.environ.copy()
-    for key in ("PROFOS_TRACE", "PROFOS_DEVICE", "PROFOS_DEVICE_LOG"):
+    for key in ("PROFOS_TRACE", "PROFOS_DEVICE", "PROFOS_DEVICE_LOG", "PROFOS_UBATCH"):
         env.pop(key, None)
     if mode != "off":
         env["PROFOS_TRACE"] = str(trace)
     if mode == "device":
         env.update(PROFOS_DEVICE="1", PROFOS_DEVICE_LOG=str(device))
+        if getattr(args, "ubatches", False):
+            env["PROFOS_UBATCH"] = "1"
     cmd = [str(args.binary), "-m", str(args.model), "--host", "127.0.0.1", "--port", str(port),
            "-np", "2", "-c", "1024", "-b", str(getattr(args, "batch_size", 128)),
            "-ub", "128", "-t", "2", "-tb", "2",

@@ -3,6 +3,27 @@
 #include "profos-device.hpp"
 #include <map>
 
+#ifdef PROFOS_UBATCH_API
+using profos_positions = std::vector<std::pair<int, int>>;
+using profos_slices = std::vector<profos_positions>;
+
+static profos_positions profos_tokens(llama_batch batch) {
+    profos_positions positions;
+    for (int i = 0; i < batch.n_tokens; ++i) {
+        if (!batch.pos || !batch.n_seq_id || !batch.seq_id ||
+                batch.n_seq_id[i] != 1 || !batch.seq_id[i]) {
+            throw std::runtime_error("expected one slot and position per token");
+        }
+        positions.emplace_back(batch.seq_id[i][0], batch.pos[i]);
+    }
+    return positions;
+}
+
+static void profos_micro(void * user, llama_batch slice) {
+    static_cast<profos_slices *>(user)->push_back(profos_tokens(slice));
+}
+#endif
+
 static int profos_decode(llama_context * ctx, llama_batch batch,
                          const std::vector<server_slot> & slots) {
     const char * path = profos_trace_path();
@@ -24,7 +45,14 @@ static int profos_decode(llama_context * ctx, llama_batch batch,
             std::chrono::steady_clock::now().time_since_epoch()).count();
     };
     const auto start = now();
+#ifdef PROFOS_UBATCH_API
+    static const bool observe = std::getenv("PROFOS_UBATCH") != nullptr;
+    profos_slices slices;
+    const int status = observe ? profos_decode_observed(ctx, batch, profos_micro, &slices)
+                               : llama_decode(ctx, batch);
+#else
     const int status = llama_decode(ctx, batch);
+#endif
     const auto returned = now();
     if (fenced) {
         llama_synchronize(ctx);
@@ -55,9 +83,15 @@ static int profos_decode(llama_context * ctx, llama_batch batch,
                                {"tokens", count.second}});
         }
     }
-    const json receipt = {{"decode_id", decode_id}, {"status", status}, {"n_tokens", batch.n_tokens},
+    json receipt = {{"decode_id", decode_id}, {"status", status}, {"n_tokens", batch.n_tokens},
                           {"complete", complete}, {"fenced", fenced}, {"members", members},
                           {"start_ns", start}, {"returned_ns", returned}, {"end_ns", end}};
+#ifdef PROFOS_UBATCH_API
+    if (observe) {
+        receipt["input_positions"] = profos_tokens(batch);
+        receipt["ubatches"] = slices;
+    }
+#endif
     static std::ofstream out(path, std::ios::app);
     if (!(out << receipt.dump() << std::endl)) {
         throw std::runtime_error("cannot write PROFOS_TRACE");

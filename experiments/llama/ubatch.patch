@@ -1,0 +1,68 @@
+--- a/include/llama.h
++++ b/include/llama.h
+@@ -877,6 +877,13 @@
+             struct llama_context * ctx,
+               struct llama_batch   batch);
+
++    // ProfOs: observe successful decoder graph submissions within this call.
++    #define PROFOS_UBATCH_API 1
++    typedef void (* profos_ubatch_fn)(void * user, struct llama_batch slice);
++    LLAMA_API int32_t profos_decode_observed(
++            struct llama_context * ctx, struct llama_batch batch,
++            profos_ubatch_fn observe, void * user);
++
+     // Set the number of threads used for decoding
+     // n_threads is the number of threads used for generation (single token)
+     // n_threads_batch is the number of threads used for prompt and batch processing (multiple tokens)
+--- a/src/llama-context.h
++++ b/src/llama-context.h
+@@ -107,7 +107,8 @@
+                        ggml_status & ret);
+
+     int encode(const llama_batch & batch_inp);
+-    int decode(const llama_batch & batch_inp);
++    int decode(const llama_batch & batch_inp, profos_ubatch_fn observe = nullptr,
++               void * user = nullptr);
+
+     //
+     // state save/load
+--- a/src/llama-context.cpp
++++ b/src/llama-context.cpp
+@@ -955,7 +955,7 @@
+     return 0;
+ }
+
+-int llama_context::decode(const llama_batch & batch_inp) {
++int llama_context::decode(const llama_batch & batch_inp, profos_ubatch_fn observe, void * user) {
+     GGML_ASSERT((!batch_inp.token && batch_inp.embd) || (batch_inp.token && !batch_inp.embd)); // NOLINT
+
+     if (!memory) {
+@@ -1200,6 +1200,14 @@
+             }
+         }
+
++        if (observe) {
++            llama_batch slice = {};
++            slice.n_tokens = ubatch.n_tokens;
++            slice.pos      = ubatch.pos;
++            slice.n_seq_id = ubatch.n_seq_id;
++            slice.seq_id   = ubatch.seq_id;
++            observe(user, slice);
++        }
+         n_outputs_prev += n_outputs;
+     } while (mctx->next());
+
+@@ -2745,7 +2753,12 @@
+ int32_t llama_decode(
+         llama_context * ctx,
+           llama_batch   batch) {
+-    const int ret = ctx->decode(batch);
++    return profos_decode_observed(ctx, batch, nullptr, nullptr);
++}
++
++int32_t profos_decode_observed(
++        llama_context * ctx, llama_batch batch, profos_ubatch_fn observe, void * user) {
++    const int ret = ctx->decode(batch, observe, user);
+     if (ret != 0 && ret != 1) {
+         LLAMA_LOG_ERROR("%s: failed to decode, ret = %d\n", __func__, ret);
+     }

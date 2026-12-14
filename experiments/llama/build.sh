@@ -24,7 +24,7 @@ if [[ $(cat "$src/.profos-upstream" 2>/dev/null) != "$revision" ]]; then
     echo "Unrecognized source tree at $src. Select a fresh PROFOS_LLAMA_WORK directory." >&2
     exit 1
 fi
-for diff in server.patch vulkan.patch; do
+for diff in server.patch vulkan.patch ubatch.patch; do
     if ! patch -d "$src" -p1 --force -R --dry-run -s < "$here/$diff" >/dev/null 2>&1; then
         patch -d "$src" -p1 --forward < "$here/$diff"
     fi

@@ -15,13 +15,13 @@ VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json python3 -B experiments/l
 
 ### 在 CPU 上复算不同阈值
 
-[逐组汇总](experiments/results/llama-thresholds.csv) 包含三批各 27 组设备混跑。每行保留 A、B 独占和共享的 compute 纳秒数、两人生成数和总 token 位置，以及按每批 token 比例分摊后的 A 份额。运行以下命令无需模型或 GPU。
+[逐组汇总](experiments/results/llama-thresholds.csv) 包含五批各 27 组设备混跑。每行保留 A、B 独占和共享的 compute 纳秒数、两人生成数和总 token 位置，以及按每批 token 比例分摊后的 A 份额。运行以下命令无需模型或 GPU。
 
 ```sh
 python3 -B experiments/llama/thresholds.py experiments/results/llama-thresholds.csv --percent 50 60 75 80
 ```
 
-`cert` 是物理范围能唯一确定答案的组数。最右三列分别按总位置、生成数、逐批 token 比例估算，各自依次列出可证相符、可证错误、相容但不可辨识的组数。可选整数阈值为 50 到 100，判断采用严格大于。汇总无法重新验证原始身份或计数采集。
+表头 `short`、`pad`、`cap` 分别表示镜像组较短的生成长度、是否补齐短生成的提示、每次 decode 最多接收的位置数。`cert` 是物理范围能唯一确定答案的组数。`merged` 将长提示的分段处理合为一个计量窗口后重新计算覆盖，保持计量总量不变。最右三列分别按总位置、生成数、逐批 token 比例估算，各自依次列出可证相符、可证错误、相容但不可辨识的组数。可选整数阈值为 50 到 100，判断采用严格大于。汇总无法重新验证原始身份或计数采集。
 
 ## 手动指派 Agent
 

@@ -1,44 +1,39 @@
-# 执行交接：阈值和长短差距改变可判覆盖
+# 执行交接：同一次推理中合并计量窗口会丢失哪些证据
 
-2026-12-14，main 起点 `4398cb1`，无新增审计。新增 40/16 生成组合，在同一总生成预算 56 下检验缩小长短差距是否降低 60% 阈值的可判率。另把两次既有实验和本轮的 81 组混跑压缩成 [CPU 可复算表](../experiments/results/llama-thresholds.csv)。
+2026-12-14，main 起点 `dfd6f0f`，无新审计。此前三个生成组合在 60% 下没有排除按生成数估计的答案。本轮两人各生成 2 个 token，长短提示改为 493/13，另设 13/13 对照，比较按生成数平分、总位置、逐批分摊及物理范围。
 
 ## 复现
-
-仓库根目录，Python 标准库即可复算。13/13 测试通过，含 66 种分配 × 51 个整数阈值的独立枚举、等号、表内漏组和重复。
 
 ```sh
 git log -1 --format=%H -- experiments/llama/thresholds.py
 python3 -B -m unittest discover -s experiments/llama -v
-python3 -B experiments/llama/thresholds.py experiments/results/llama-thresholds.csv --percent 50 55 60 70 75 80 90
+python3 -B experiments/llama/thresholds.py experiments/results/llama-thresholds.csv --percent 60 65 70
 ```
 
-采集按 [README](../README.md) 准备环境。本机 AMD 880M、RADV、llama.cpp b6850、SmolLM2-135M-Instruct Q4_K_M。使用以下命令和全新目录，默认种子 8401–8409。
+[逐组汇总](../experiments/results/llama-thresholds.csv) 仅需 CPU，原 81 组各既有字段核对一致，新 54 组在末尾。实测 Linux AMD Radeon 880M，RADV，llama.cpp b6850，SmolLM2-135M-Instruct Q4_K_M。按 [README](../README.md) 准备环境，使用新目录。旧三批命令见 `git show dfd6f0f:collab/HANDOFF.md`。
 
 ```sh
 export VK_DRIVER_FILES=/usr/share/vulkan/icd.d/radeon_icd.json
-python3 -B experiments/llama/benchmark.py --out outputs/base
-python3 -B experiments/llama/benchmark.py --out outputs/padded --pad-short
-python3 -B experiments/llama/benchmark.py --out outputs/short16 --short-tokens 16
-python3 -B experiments/llama/thresholds.py outputs/new.csv --extract outputs/base outputs/padded outputs/short16
+python3 -B experiments/llama/benchmark.py --seed 8501 --repeats 9 --prefill-batch 128 --out outputs/prefill128
+python3 -B experiments/llama/benchmark.py --seed 8501 --repeats 9 --prefill-batch 512 --out outputs/prefill512
+python3 -B experiments/llama/thresholds.py outputs/prefill.csv --extract outputs/prefill128 outputs/prefill512 --percent 60 65 70
 ```
 
-本机前两批沿用 `outputs/benchmark-8401` 和 `outputs/padded-8401`，第三批新采 `outputs/short16-8401`。三批各 108/108，27/27 个设备混跑均实际合批。已核对原有 216 组请求、票号、三份计划摘要、逐组 compute 分桶、原 60% 评分与重放比较，身份实验结果复算一致。
+## 实测与同次合并
 
-## 同次物理可行范围
+本机目录为 `outputs/prefill128-8501` 和 `outputs/prefill512-8501`。按上述顺序运行。两批均为 108/108 个计划键，逐键 jobs 完全相同，含 9 个种子、两个长短镜像和等短对照。各 19 份服务日志确认逻辑上限 -b 为 128 或 512，内部 -ub 均为 128。两批设备混跑各 27/27 实际合批，计数均齐全。下表阈值为严格超过本组已计量 compute 时间的 60%。
 
-设某组 A、B 独占时间为 a、b，共享时间为 s，总和为 T。只假定两名租户分完全部时间，A 占比可在 [a/T, (a+s)/T] 之间。阈值 q 至少为 50%。若 max(a,b) > qT，唯一答案是独占时间较多者；若 T − min(a,b) ≤ qT，唯一答案是均未超过；其余弃权。按有理数比较。各行有 18 组长短互换及 9 组 28/28 等长对照。
+| 每次 decode 上限 | 独占 / 共享窗口 | 长提示租户独占占比中位¹ | 原混跑可判 | 同次合并后可判 | 按生成数估计可证错误 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 128 | 96 / 33 | 66.15% | 17/27 | 0/27 | 17/27 |
+| 512 | 36 / 36 | 3.38% | 0/27 | 0/27 | 0/27 |
 
-| 组合 | 长生成租户的独占时间占比范围¹ | 严格 50% 可判 | 55% | 60% | 70% | 75% | 80% |
-| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 48/8，提示各 13 | 76.06%–80.15% | 18 | 18 | 18 | 18 | 18 | 2 |
-| 48/8，提示 13/53 | 69.59%–77.38% | 18 | 18 | 18 | 17 | 6 | 0 |
-| 40/16，提示各 13 | 50.01%–56.63% | 18 | 2 | 0 | 0 | 0 | 0 |
+¹ 只取 18 个长短提示组。上限 128 下 17 个可判组均为长提示者超过阈值。其余 10 组的平分答案无法证实。上限 512 下 27 个平分答案均无法证实。
 
-¹ 范围取该行 18 个长短组的实测最小至最大值。覆盖列分母各为 27。同一账本的阈值扫描不增加独立样本数。
+- 上限 128 下 17 个可判组的首个窗口只有短提示的 13 个位置，其后一个共享窗口含短请求 1 个位置和长提示 127 个位置，再由长请求独占其余窗口。剩余一个长短组从首窗起就合批，长租户独占仅 49.40%。上限 512 下，长提示的 493 个位置在单个共享窗口内完成。
+- [合并对照](../experiments/llama/thresholds.py) 在同一账本里从长提示首个位置合并到第 493 个位置所在的窗口，合并段取成员并集和原 compute 增量之和。只要段内两位都出现，就把该段原独占时间移入共享桶。段前和段后不动。CSV 的 a_merged_ns、b_merged_ns 是各自移入的量。17 个结论全部失去唯一性，已逐组核对设备增量并检查可行答案集合没有缩小。
+- CPU 14/14 测试通过，含单成员合并、跨租户合并、边界和不完整提示。精简表支持复算阈值，原始成员和计数仅在本机。测得两种配置的混跑设备模式总耗时相对各自关闭探针为 +6.69%、−2.58%。两批运行次序固定且调度可能改变，不能推断提速，也不能把运行差异全部归因于窗口大小。
 
-- 原 48/8 的总 token 位置为 60/20，恰好 75%。在严格 75% 下按总位置估计会回答均未超过，18 组都被同次设备下界排除。补齐至 60/60 后，在 60% 下也有 18 个可证错误。
-- 三批在表内阈值上按生成长度估计都没有可证错误。40/16 在 60% 下的 27 个答案均无法证实。完好身份下按每批 token 分配共享时间天然相容，不能当成真值。
-- 40/16 的 538 个共享和 436 个独占窗口计数齐全。60% 下全部弃权，27 次真实重放用时 6.403 秒。计量本身使混跑总耗时比关探针增加 8.95%，加入重放后共增加 152.31%，未增加原混跑的可证结论。计时沿用 `37d8405`。
-- 这些范围仅覆盖本机已计量的 decode。各批采集时刻不同，不能把开销变化全归给输入。CSV 保留来源哈希和汇总，不能复核底层采集。
+## 下一步
 
-请关注等号处理、共享时间的可行分配和按生成长度估计的强基线。下一步在生成数相同而提示长度显著不同的条件下检验该基线，暂不恢复控制器。
+同次合并只改变证据粒度，不模拟换批后的真实执行。请审查共享时间处理和长提示窗口的首尾选择。下一步先验证逻辑上限 512 时内部微批实际成员，确认能否获得新的独占片段。若能，再评估同步计量代价。暂不恢复闭环。

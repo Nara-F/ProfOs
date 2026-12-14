@@ -88,20 +88,26 @@ def serve_group(base, listener_sock, clients, origin, pool, requests):
     return broker, returns
 
 
-def workload(seed, profile, schedule="warmup", *, pad_short=False, short_tokens=8):
+def workload(seed, profile, schedule="warmup", *, pad_short=False, short_tokens=8, prefill=False):
     # Each mirror assigns the exact same two bodies to opposite peers. Tickets are opaque.
     rng = random.Random(seed)
     topics = ["a river", "a bicycle", "a forest", "a compass", "a city", "a bridge"]
     topics = rng.sample(topics, 2)
     owners = ("B", "A") if profile == "B-long" else ("A", "B")
     counts = (28, 28) if profile == "balanced" else (56 - short_tokens, short_tokens)
+    if prefill:
+        counts = (2, 2)
     jobs = []
     for owner, topic, count in zip(owners, topics, counts):
         body = dict(prompt=f"Write a short story about {topic}. Begin the story now.",
                     n_predict=count, temperature=0, seed=seed, cache_prompt=False,
                     stream=False, ignore_eos=True)
         tag = f"{seed}/{profile}/{schedule}/{len(jobs)}".encode()
-        if short_tokens != 8 and profile != "balanced":
+        if prefill:
+            tag += b"/prefill"
+            if profile != "balanced" and not jobs:
+                body["prompt"] += " story" * 480
+        elif short_tokens != 8 and profile != "balanced":
             tag += f"/short-{short_tokens}".encode()
         if pad_short and count == short_tokens:
             # Offset fewer generated tokens. Verify with the server tokenizer below.
@@ -138,7 +144,8 @@ def server(args, folder, mode):
     if mode == "device":
         env.update(PROFOS_DEVICE="1", PROFOS_DEVICE_LOG=str(device))
     cmd = [str(args.binary), "-m", str(args.model), "--host", "127.0.0.1", "--port", str(port),
-           "-np", "2", "-c", "1024", "-b", "128", "-ub", "128", "-t", "2", "-tb", "2",
+           "-np", "2", "-c", "1024", "-b", str(getattr(args, "batch_size", 128)),
+           "-ub", "128", "-t", "2", "-tb", "2",
            "-ngl", "0" if args.backend == "cpu" else "99", "--cont-batching"]
     with (folder / "server.log").open("wb") as log:
         proc = subprocess.Popen(cmd, env=env, stdout=log, stderr=subprocess.STDOUT)
@@ -165,7 +172,7 @@ def server(args, folder, mode):
                     proc.wait()
 
 
-def run(args, *, pad_short=False, short_tokens=8):
+def run(args, *, pad_short=False, short_tokens=8, prefill=False):
     if args.out.exists():
         raise ValueError(f"run directory already exists: {args.out}")
     with args.model.open("rb") as stream:
@@ -194,7 +201,7 @@ def run(args, *, pad_short=False, short_tokens=8):
                     admission = Path(str(trace) + ".admit")
                     for profile, schedule in cases:
                         jobs = workload(seed, profile, schedule, pad_short=pad_short,
-                                        short_tokens=short_tokens)
+                                        short_tokens=short_tokens, prefill=prefill)
                         # Independent of the scheduler patch: tokenize the issued text and
                         # record the predicted number of non-cached decode positions.
                         for job in jobs:
@@ -206,6 +213,10 @@ def run(args, *, pad_short=False, short_tokens=8):
                         if pad_short and len({j["prompt_positions"] + j["body"]["n_predict"]
                                               for j in jobs}) != 1:
                             raise ValueError("padded requests differ in total token positions")
+                        if prefill:
+                            expected = [13, 13] if profile == "balanced" else [493, 13]
+                            if [j["prompt_positions"] for j in jobs] != expected:
+                                raise ValueError("unexpected prefill lengths")
                         trace_start, device_start, admit_start = map(file_end, (trace, device, admission))
                         groups = [jobs] if schedule == "mixed" else [[j] for j in jobs]
                         broker, receipts = [], []

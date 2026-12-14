@@ -39,21 +39,27 @@ def completed_mixed(root):
     return report, mixed
 
 
-def benchmark(out, seed, repeats, binary, model, *, pad_short=False, short_tokens=8):
+def benchmark(out, seed, repeats, binary, model, *, pad_short=False, short_tokens=8,
+              prefill_batch=None):
     if repeats < 1:
         raise ValueError("need a positive repeat count")
     if not 1 <= short_tokens < 28:
         raise ValueError("short generation must have 1 to 27 tokens")
+    if prefill_batch is not None and (pad_short or short_tokens != 8):
+        raise ValueError("prefill and generation sweeps are separate workloads")
     planned = list(product(range(seed, seed + repeats), run.PROFILES, MODES, ("solo", "mixed")))
     out.mkdir(parents=True)
     plan = out / "plan.json"
     config = {"pad_short": True} if pad_short else {}
     if short_tokens != 8:
         config["short_tokens"] = short_tokens
-    write_json(plan, dict(fields=FIELDS, trials=planned, **config))
+    if prefill_batch is not None:
+        config["prefill"] = True
+    settings = dict(config, batch_size=prefill_batch) if prefill_batch else config
+    write_json(plan, dict(fields=FIELDS, trials=planned, **settings))
     plan_sha = hashlib.sha256(plan.read_bytes()).hexdigest()
     trials = out / "collection" / "trials.jsonl"
-    common = dict(binary=binary, model=model, backend="vulkan")
+    common = dict(binary=binary, model=model, backend="vulkan", batch_size=prefill_batch or 128)
     try:
         run.run(argparse.Namespace(**common, out=trials.parent, seed=seed,
                                    repeats=repeats, modes=MODES), **config)
@@ -77,7 +83,7 @@ def benchmark(out, seed, repeats, binary, model, *, pad_short=False, short_token
     result = compare(trials, isolated)
     if result["source_sha256"] != digest:
         raise ValueError("trial ledger changed after coverage check")
-    result.update(**config, plan_sha256=plan_sha, coverage=counts, seeds=scores["seeds"],
+    result.update(**settings, plan_sha256=plan_sha, coverage=counts, seeds=scores["seeds"],
                   profiles=run.PROFILES, modes=MODES, model_sha256=run.MODEL_SHA,
                   mixed_batches=scores["batches"]["device/mixed"],
                   paired_mixed_wall_change_pct=scores["probe_vs_off_elapsed_change_pct"]["device/mixed"])
@@ -93,8 +99,10 @@ if __name__ == "__main__":
                         help="Shorter generation in mirrored pairs, out of 56 total tokens")
     parser.add_argument("--pad-short", action="store_true",
                         help="Equalize token positions by extending the short-generation prompt")
+    parser.add_argument("--prefill-batch", type=int, choices=(128, 512),
+                        help="Use 493/13 prompt tokens, two outputs each and the selected logical batch cap")
     parser.add_argument("--binary", type=Path, default=Path("outputs/phase2/build/bin/llama-server"))
     parser.add_argument("--model", type=Path, default=Path("outputs/phase2/model.gguf"))
     args = parser.parse_args()
     benchmark(args.out.resolve(), args.seed, args.repeats, args.binary, args.model,
-              pad_short=args.pad_short, short_tokens=args.short_tokens)
+              pad_short=args.pad_short, short_tokens=args.short_tokens, prefill_batch=args.prefill_batch)

@@ -31,7 +31,8 @@ class PlanTest(unittest.TestCase):
             with self.subTest(case=case), tempfile.TemporaryDirectory() as tmp:
                 root = Path(tmp) / "result"
 
-                def collect(args):
+                def collect(args, *, pad_short):
+                    self.assertFalse(pad_short)
                     plan = json.loads((root / "plan.json").read_text())
                     self.assertCountEqual(map(tuple, plan["trials"]), keys)
                     args.out.mkdir()

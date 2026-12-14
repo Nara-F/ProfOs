@@ -28,19 +28,20 @@ def coverage(planned, rows):
                 duplicates=sorted(k for k, n in counts.items() if n > 1))
 
 
-def benchmark(out, seed, repeats, binary, model):
+def benchmark(out, seed, repeats, binary, model, *, pad_short=False):
     if repeats < 1:
         raise ValueError("need a positive repeat count")
     planned = list(product(range(seed, seed + repeats), run.PROFILES, MODES, ("solo", "mixed")))
     out.mkdir(parents=True)
     plan = out / "plan.json"
-    write_json(plan, dict(fields=FIELDS, trials=planned))
+    config = {"pad_short": True} if pad_short else {}
+    write_json(plan, dict(fields=FIELDS, trials=planned, **config))
     plan_sha = hashlib.sha256(plan.read_bytes()).hexdigest()
     trials = out / "collection" / "trials.jsonl"
     common = dict(binary=binary, model=model, backend="vulkan")
     try:
         run.run(argparse.Namespace(**common, out=trials.parent, seed=seed,
-                                   repeats=repeats, modes=MODES))
+                                   repeats=repeats, modes=MODES), pad_short=pad_short)
     finally:
         # Preserve the shortfall even when the server exits midway through a run.
         rows, digest = load_raw(trials) if trials.exists() else ([], None)
@@ -61,7 +62,7 @@ def benchmark(out, seed, repeats, binary, model):
     result = compare(trials, isolated)
     if result["source_sha256"] != digest:
         raise ValueError("trial ledger changed after coverage check")
-    result.update(plan_sha256=plan_sha, coverage=counts, seeds=scores["seeds"],
+    result.update(**config, plan_sha256=plan_sha, coverage=counts, seeds=scores["seeds"],
                   profiles=run.PROFILES, modes=MODES, model_sha256=run.MODEL_SHA,
                   mixed_batches=scores["batches"]["device/mixed"],
                   paired_mixed_wall_change_pct=scores["probe_vs_off_elapsed_change_pct"]["device/mixed"])
@@ -73,7 +74,10 @@ if __name__ == "__main__":
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=8401)
     parser.add_argument("--repeats", type=int, default=9)
+    parser.add_argument("--pad-short", action="store_true",
+                        help="Equalize token positions by extending the short-generation prompt")
     parser.add_argument("--binary", type=Path, default=Path("outputs/phase2/build/bin/llama-server"))
     parser.add_argument("--model", type=Path, default=Path("outputs/phase2/model.gguf"))
     args = parser.parse_args()
-    benchmark(args.out.resolve(), args.seed, args.repeats, args.binary, args.model)
+    benchmark(args.out.resolve(), args.seed, args.repeats, args.binary, args.model,
+              pad_short=args.pad_short)

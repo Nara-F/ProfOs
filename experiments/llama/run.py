@@ -88,7 +88,7 @@ def serve_group(base, listener_sock, clients, origin, pool, requests):
     return broker, returns
 
 
-def workload(seed, profile, schedule="warmup"):
+def workload(seed, profile, schedule="warmup", *, pad_short=False):
     # Each mirror assigns the exact same two bodies to opposite peers. Tickets are opaque.
     rng = random.Random(seed)
     topics = ["a river", "a bicycle", "a forest", "a compass", "a city", "a bridge"]
@@ -101,6 +101,10 @@ def workload(seed, profile, schedule="warmup"):
                     n_predict=count, temperature=0, seed=seed, cache_prompt=False,
                     stream=False, ignore_eos=True)
         tag = f"{seed}/{profile}/{schedule}/{len(jobs)}".encode()
+        if pad_short and count == 8:
+            # Offset 40 fewer generated tokens. Verify with the server tokenizer below.
+            body["prompt"] += " story" * 40
+            tag += b"/pad-short"
         jobs.append(dict(ticket=hashlib.sha256(tag).hexdigest()[:20], owner=owner, body=body))
     return jobs
 
@@ -159,7 +163,7 @@ def server(args, folder, mode):
                     proc.wait()
 
 
-def run(args):
+def run(args, *, pad_short=False):
     if args.out.exists():
         raise ValueError(f"run directory already exists: {args.out}")
     with args.model.open("rb") as stream:
@@ -187,7 +191,7 @@ def run(args):
                     serve_group(base, listener_sock, clients, origin, pool, workload(41, "balanced"))
                     admission = Path(str(trace) + ".admit")
                     for profile, schedule in cases:
-                        jobs = workload(seed, profile, schedule)
+                        jobs = workload(seed, profile, schedule, pad_short=pad_short)
                         # Independent of the scheduler patch: tokenize the issued text and
                         # record the predicted number of non-cached decode positions.
                         for job in jobs:
@@ -196,6 +200,9 @@ def run(args):
                                                          headers={"Content-Type": "application/json"})
                             with urllib.request.urlopen(req, timeout=5) as result:
                                 job["prompt_positions"] = len(json.load(result)["tokens"])
+                        if pad_short and len({j["prompt_positions"] + j["body"]["n_predict"]
+                                              for j in jobs}) != 1:
+                            raise ValueError("padded requests differ in total token positions")
                         trace_start, device_start, admit_start = map(file_end, (trace, device, admission))
                         groups = [jobs] if schedule == "mixed" else [[j] for j in jobs]
                         broker, receipts = [], []

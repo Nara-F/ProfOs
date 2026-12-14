@@ -1,0 +1,149 @@
+[
+  {
+    "source_sha256": "8ab82ed71aca29095943edf6031472d5db5bf87daeaea6b7e41b54e8a4470dca",
+    "plan_sha256": "0a6e6b3e470a93e00cc52cdf656da9d32b11570d8e8faaea13a34dfee4e6da11",
+    "seeds": [
+      8401,
+      8402,
+      8403,
+      8404,
+      8405,
+      8406,
+      8407,
+      8408,
+      8409
+    ],
+    "pad_short": false,
+    "mixed_episodes": 27,
+    "equal_positions": 9,
+    "actual_mixed": 27,
+    "outcomes": {
+      "intact/dual": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "intact/http": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "intact/http_time": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "admission_swap/dual": {
+        "abstain": 27
+      },
+      "admission_swap/http": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "admission_swap/http_time": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "http_swap/dual": {
+        "count_veto": 18,
+        "abstain": 9
+      },
+      "http_swap/http": {
+        "count_veto": 18,
+        "abstain": 9
+      },
+      "http_swap/http_time": {
+        "count_veto": 18,
+        "abstain": 9
+      },
+      "both_swap/dual": {
+        "count_veto": 18,
+        "abstain": 9
+      },
+      "both_swap/http": {
+        "count_veto": 18,
+        "abstain": 9
+      },
+      "both_swap/http_time": {
+        "count_veto": 18,
+        "abstain": 9
+      }
+    },
+    "swapped_http_excess_ns_on_intact_certified": {
+      "n": 18,
+      "min": 170544222,
+      "median": 181653804.5,
+      "max": 249637563
+    }
+  },
+  {
+    "source_sha256": "cd8bc6c3ccc66ac5cf737723eef43ef558bcec79914831860f4436b57bfa810f",
+    "plan_sha256": "0032a67f9ae9531b086c7c567abdfbcdd5267dc030068d5565d2c54b15b44153",
+    "seeds": [
+      8401,
+      8402,
+      8403,
+      8404,
+      8405,
+      8406,
+      8407,
+      8408,
+      8409
+    ],
+    "pad_short": true,
+    "mixed_episodes": 27,
+    "equal_positions": 27,
+    "actual_mixed": 27,
+    "outcomes": {
+      "intact/dual": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "intact/http": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "intact/http_time": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "admission_swap/dual": {
+        "abstain": 27
+      },
+      "admission_swap/http": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "admission_swap/http_time": {
+        "certified_agreement": 18,
+        "abstain": 9
+      },
+      "http_swap/dual": {
+        "abstain": 27
+      },
+      "http_swap/http": {
+        "impossible": 18,
+        "abstain": 9
+      },
+      "http_swap/http_time": {
+        "time_veto": 18,
+        "abstain": 9
+      },
+      "both_swap/dual": {
+        "impossible": 18,
+        "abstain": 9
+      },
+      "both_swap/http": {
+        "impossible": 18,
+        "abstain": 9
+      },
+      "both_swap/http_time": {
+        "time_veto": 18,
+        "abstain": 9
+      }
+    },
+    "swapped_http_excess_ns_on_intact_certified": {
+      "n": 18,
+      "min": 140470885,
+      "median": 175374065.5,
+      "max": 194331689
+    }
+  }
+]
